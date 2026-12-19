@@ -5,13 +5,13 @@
 
 | 角色 | 在哪 | 服务名 / 端口 |
 | --- | --- | --- |
-| **调度中心** | 独立工程:旗舰 `thinglinks-job-pro`,社区 monorepo 内 `thinglinks-job/` | `thinglinks-job-admin`,18767,context-path `/thinglinks-job-admin` |
+| **调度中心** | 独立工程:商业版 `thinglinks-job-pro`,开源版 monorepo 内 `thinglinks-job/` | `thinglinks-job-admin`,18767,context-path `/thinglinks-job-admin` |
 | **平台执行器** | cloud 仓 `thinglinks-support/thinglinks-base-executor` | 18900,XXL-RPC 18901 |
 | **IoT 执行器** | cloud 仓 `thinglinks-support/thinglinks-iot-executor` | 18910,XXL-RPC 18911 |
 
 调度中心与 cloud **不同版本线**:它有自己的 `.thinglinks-product.env`
-(旗舰当前 1.0.9,JDK 25,XXL-JOB 对齐官方 3.4.2),升级 cloud 不会带着它一起升。
-社区版由 monorepo 根的 `bump-version.sh` 统一编排(它是五组件之一)。
+(商业版当前 1.0.9,JDK 25,XXL-JOB 对齐官方 3.4.2),升级 cloud 不会带着它一起升。
+开源版由 monorepo 根的 `bump-version.sh` 统一编排(它是五组件之一)。
 
 ## 任务清单(按执行器)
 

@@ -15,9 +15,9 @@ Four PF4J plugins target BifroMQ 3.3.5. Auth, event, and setting code uses
 that mention `org.apache.bifromq` are 4.0 upgrade notes, not current imports.
 
 **The Java target differs by edition and is not a detail you can assume.** Read
-`THINGLINKS_JAVA_VERSION` from `.thinglinks-product.env`: the Enterprise repo
+`THINGLINKS_JAVA_VERSION` from `.thinglinks-product.env`: the Commercial edition repo
 (`bifromq-plugin-pro`) is on **JDK 25** with `maven.compiler.release=25` and a Maven
-enforcer that fails the build on anything lower; the Community monorepo copy is on JDK 17.
+enforcer that fails the build on anything lower; the Open Source monorepo copy is on JDK 17.
 Change it through `scripts/product-config.sh set-java-version <major>`, never by editing POMs.
 
 ## Components
@@ -75,4 +75,4 @@ JVM flag without deployment credentials.
 
 > 📌 **Last verified**: 2026-08-22, against `bifromq-plugin-pro`.
 > Versions, the Java target and BifroMQ SPI packages come from `.thinglinks-product.env` and the
-> parent POM — check them there, and note the Enterprise and Community lines differ.
+> parent POM — check them there, and note the Commercial and Open Source editions differ.

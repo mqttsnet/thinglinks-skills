@@ -17,10 +17,10 @@
 关键字段：
 
 - `THINGLINKS_COMPONENT_VERSION` / `THINGLINKS_NPM_PACKAGE_NAME`：Web 版本和 NPM 包名；
-- `THINGLINKS_EDITION_*` / `THINGLINKS_LICENSE_*`：发行展示与授权；
+- `THINGLINKS_EDITION_*` / `THINGLINKS_LICENSE_*`：发行展示与授权。只有开源版（`community` / `open-source`，展示名"开源版 / Open Source / オープンソース版"）与商业版（`commercial` / `commercial`，"商业版 / Commercial / 商用版"）两种组合，授权文件固定为 `LICENSE`；
 - `THINGLINKS_WEB_CLIENT_ID`：与 Cloud `def_client` 记录一致的浏览器公共客户端 ID；
 - `THINGLINKS_MQ_NAMESPACE`：消息总线统计页测试 Topic 的默认前缀；
-- `THINGLINKS_SYNC_PROTECTED_PATHS`：跨发行同步时由目标仓保留的路径。
+- `THINGLINKS_SYNC_PROTECTED_PATHS`：各发行版本自有、跨发行同步时双向排除的路径；清单、`LICENSE`、`NOTICE`、各语言 README 和 `licenses/README.md`（存在时）必须列入。
 
 `pnpm product:render` 只派生 `package.json` 的 `name`、`version`、`license`。Vite 构建通过 `build/productConfig.ts` 读取同一清单，生成 `__THINGLINKS_PRODUCT_INFO__` 和 `VITE_GLOB_CLIENT_ID`；不要手改这些派生值来绕过清单。
 
@@ -33,11 +33,11 @@ pnpm product:test
 
 - `product:set-version` 原子更新清单与 `package.json`，并完成一致性校验。
 - `product:render` / `product:set-version` 使用 Git ref 写锁和原子替换，不要并发执行或删除活动进程持有的锁。
-- `product:check` 校验清单、授权组合、`package.json`、同步保护路径、未跟踪文件和发行边界。它通过 Git 枚举文件，**必须在 Git 工作区执行**，不支持无 `.git` 的源码归档。
+- `product:check` 校验清单、授权组合与授权一致性、`package.json`、同步保护路径、未跟踪文件和发行边界。它通过 Git 枚举文件，**必须在 Git 工作区执行**，不支持无 `.git` 的源码归档。
 - 所有直接 Vite 构建命令都必须在启动 Vite 前且仅串联一次 `pnpm product:check`；这里的“仅一次”指单条构建脚本内部，完整验证仍可在构建前独立执行门禁。不要新增绕过门禁的构建脚本。
 - `pnpm-lock.yaml` 纳入 Git，依赖安装统一用 pnpm；不要提交被忽略的 `package-lock.json` / `yarn.lock`。
 
-跨发行同步时，保留目标仓的 `.thinglinks-product.env` 及其 `THINGLINKS_SYNC_PROTECTED_PATHS`。同步共享代码后，在目标仓依次执行 `product:render`、`product:check`、`product:test` 和生产构建。
+跨发行同步时，源仓和目标仓清单中的保护路径都不参与同步：不覆盖目标仓的同名文件，也不把源仓的这些文件带进目标仓。同步共享代码后，在目标仓依次执行 `product:render`、`product:check`、`product:test` 和生产构建。`product:check` 会校验 `LICENSE` 与授权模型一致（开源版须为未经修改的 Apache License 2.0 原文，商业版首行须为商业版许可标题且 README 引用该许可），README 或 `licenses/README.md` 中出现另一版本的授权名称、已停用的许可名称或 `LICENSE-COMMERCIAL` 时中止。
 
 ## `VITE_*` 不是密钥存储
 

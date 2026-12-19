@@ -31,7 +31,7 @@
 | `DeviceDownlinkFacade`(接口) | broker-api `com.mqttsnet.thinglinks.broker` | 唯一方法 `R<?> dispatch(DownlinkCommand)` |
 | `DeviceDownlinkFacadeImpl`(boot) | broker-boot-impl | 单体部署:直调 `DeviceDownlinkDispatchService` |
 | `DeviceDownlinkFacadeImpl`(cloud) | broker-cloud-impl | 微服务部署:走 `DeviceDownlinkApi`(两个同名实现,按部署只上一个) |
-| `DeviceDownlinkApi`(客户端接口) | broker-cloud-impl `broker.api` | 路径 `/inner/deviceDownlinkOpen`、`POST /dispatch`、带 fallback;目标服务 `thinglinks-broker-server`。**旗舰版是 `@HttpExchange` + `@PostExchange`,服务名与 fallback 在 `BrokerServerHttpServiceConfiguration` 里绑;社区版是 `@FeignClient(name=…, path=…, fallback=…)`** —— 见 `../system/service-rpc.md` |
+| `DeviceDownlinkApi`(客户端接口) | broker-cloud-impl `broker.api` | 路径 `/inner/deviceDownlinkOpen`、`POST /dispatch`、带 fallback;目标服务 `thinglinks-broker-server`。**商业版是 `@HttpExchange` + `@PostExchange`,服务名与 fallback 在 `BrokerServerHttpServiceConfiguration` 里绑;开源版是 `@FeignClient(name=…, path=…, fallback=…)`** —— 见 `../system/service-rpc.md` |
 | `DeviceDownlinkController` | broker-controller | 收内部调用 → `DeviceDownlinkDispatchService.dispatch` |
 | `DeviceDownlinkDispatchService` | broker-biz `broker.downlink` | **真派发器**:启动期建 `Map<protocol→DownlinkChannelSender>`,按 `protocolType`(大写)选;空/未知 **兜底 MQTT**;sender 异常收进 `R.fail` |
 | `DownlinkChannelSender`(接口 SPI) | broker-biz `broker.downlink` | `supportedProtocol()` + `send(DownlinkCommand)`;实现 `MqttDownlinkSender` / `WebSocketDownlinkSender` / `TcpDownlinkSender` |

@@ -32,7 +32,7 @@ Agent Skills 是结构化的知识包,为 AI Agent 提供某领域**按需加载
 | [`thinglinks-util`](./skills/thinglinks-util/) | 框架底座 —— 协议 / 脚本 / 缓存 / 消息 / core | 协议**编解码**、Groovy 执行与安全边界、typed **cache-aside 与锁**、Kafka/RocketMQ、桥接 SPI、敏感字段加密、ID/Jackson/topic/HLC 工具和构建发行规则。 |
 | [`thinglinks-web`](./skills/thinglinks-web/) | 前端控制台 —— Vue3 + Vben | IoT 页面、defHttp API、路由权限、共享组件、规则脚本调试、规则联动通知、产品清单/构建门禁、浏览器配置安全、i18n 与开发准则。 |
 | [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ broker 插件 —— `bifromq-plugin-pro` | 认证与 ACL、Kafka 事件契约、setting/限流真实边界、运行时配置与日志安全、兼容版本、打包和部署。 |
-| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | 工作区结构 —— 社区 monorepo ↔ 旗舰独立仓 | **仓库与路径定位。** 工程映射(cloud / web / bifromq-plugin / util)、治理文件归口、独立**版本线** + `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板**占位符规则**、永不提交清单、提交风格、**安全基线**(硬性指标检查表)。 |
+| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | 工作区结构 —— 开源版 monorepo ↔ 商业版独立仓 | **仓库与路径定位。** 工程映射(cloud / web / bifromq-plugin / util)、治理文件归口、独立**版本线** + `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板**占位符规则**、永不提交清单、提交风格、**安全基线**(硬性指标检查表)。 |
 | [`thinglinks-ai`](./skills/thinglinks-ai/) | AI 服务 —— MCP 调度与运行时边界 | **用好和造好这个 MCP。** 什么问题选哪个工具、怎么串、返回字段到底是什么意思、什么绝对不能说(只读、身份服务端注入、组织级过滤不生效),场景工作流(设备离线、数据不更新、阈值复核、异常交叉验证、故障分诊),以及加工具的服务端规则。 |
 
 ## 🚀 安装

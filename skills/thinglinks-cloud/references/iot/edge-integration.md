@@ -2,7 +2,7 @@
 
 本篇负责云端身份、Topic、模型、数据与状态/回执契约。现场设备接入、点表、Node-RED 模板、实例和维护使用 [`thinglinks-edge`](../../../thinglinks-edge/SKILL.md)；通过 MCP 取数据使用 [`thinglinks-ai`](../../../thinglinks-ai/SKILL.md)。没有 Edge 本地观测时不把 Cloud 查询结果当成 PLC/容器诊断。
 
-核对基线：2026-09-14，旗舰 Cloud 与 Edge 当前工作树。社区版需重新核对对应处理器及 Facade。代码存在、运行中已加载、协议/Cloud/物理设备验收和已发布是不同证据层。
+核对基线：2026-09-14，商业版 Cloud 与 Edge 当前工作树。开源版需重新核对对应处理器及 Facade。代码存在、运行中已加载、协议/Cloud/物理设备验收和已发布是不同证据层。
 
 ## 职责与身份
 

@@ -19,7 +19,9 @@ MQ 命名空间会进入编译产物；Nacos/Seata 命名空间属于运行环�
 
 - 根 `pom.xml`：组件 `artifactId` 和名称；
 - `thinglinks-dependencies-parent/pom.xml`：Cloud 版本与 Util 依赖版本；
-- `thinglinks-sdk/pom.xml`：Cloud 版本；
+- `thinglinks-sdk/pom.xml`：Cloud 版本，以及打包随附 `LICENSE`、`NOTICE` 的目录 `thinglinks.license.root`（开源版 monorepo 为 `${maven.multiModuleProjectDirectory}/..`，独立仓库为 `${maven.multiModuleProjectDirectory}`；Cloud 根目录的 `.mvn/` 用于固定该目录）；
+- 上述 POM 中的许可块：按 `THINGLINKS_LICENSE_MODEL` 生成名称、地址和说明（开源版 `Apache License, Version 2.0`，商业版 `thinglinks Commercial License`）；依赖父 POM 和 SDK POM 必须声明；
+- `docs/config/nacos/DEFAULT_GROUP/common.yml`：Swagger 的 `license`、`licenseUrl`，与 POM 许可名称和地址一致；
 - `thinglinks-public/thinglinks-common/src/main/java/com/mqttsnet/thinglinks/common/mq/ConsumerGroupConstant.java`：MQ 小写/大写命名空间及 Consumer Group 前缀。
 
 修改清单后执行 `render`，**不要分别手改这些派生值**。`BizMqRouteConstant` 通过 `ConsumerGroupConstant` 组合业务路由，不是另一份配置入口。
@@ -39,7 +41,7 @@ MQ 命名空间会进入编译产物；Nacos/Seata 命名空间属于运行环�
 ./scripts/product-config.sh render
 ```
 
-- `check` 校验清单格式、版本/授权组合、POM 与常量同步、Kafka Consumer Group 绑定和发行边界；源码归档没有 `.git` 时也能运行。
+- `check` 校验清单格式、版本/授权组合、授权一致性、POM 与常量同步、Kafka Consumer Group 绑定和发行边界；源码归档没有 `.git` 时也能运行。
 - `render` 和两个版本更新命令使用 Git ref 写锁、原子替换和失败回滚，只能在 Git 工作区执行；不要并发运行，也不要删除活动进程持有的锁。
 - 完整回归顺序：`scripts/tests/product-config-test.sh` → `scripts/product-config.sh check` → Maven 构建 → `git diff --check`。
 - 同时升级 Util 时，先在 `thinglinks-util` 仓完成安装/发布，再更新 `THINGLINKS_UTIL_VERSION` 并构建 Cloud。
@@ -60,9 +62,13 @@ MQ 命名空间会进入编译产物；Nacos/Seata 命名空间属于运行环�
 
 ## 跨发行同步边界
 
-- 以目标仓清单中的 `THINGLINKS_SYNC_PROTECTED_PATHS` 为准，至少保护目标清单、基础授权文件和该发行附加授权文件；同步时不要用源仓对应文件覆盖它们。
-- 代码同步后，在**目标仓**先执行 `render`，再按“配置回归 → `check` → Maven 构建 → `git diff --check`”完成验证。
-- `check` 会扫描非保护路径的文件名与内容，阻止发行版本标识散落到共享源码；该扫描在 Git 工作区和无 `.git` 的源码归档中都生效。
+只有两个发行版本：开源版（`community` / `open-source`）与商业版（`commercial` / `commercial`）。`enterprise`、`dual-license` 和 `LICENSE-COMMERCIAL` 已停用，`check` 会直接拒绝。
+
+- **授权文件各自维护。** 每个仓库只有一个 `LICENSE`：开源版为未经修改的 Apache License 2.0 原文；商业版为《thinglinks 商业版许可协议》。开源版 monorepo 中的 Cloud 引用根目录 `../LICENSE`。
+- **保护路径双向排除。** 源仓和目标仓清单中 `THINGLINKS_SYNC_PROTECTED_PATHS` 列出的路径都不参与同步：不覆盖目标仓的同名文件，也不把源仓的这些文件带进目标仓。清单、`LICENSE`、`NOTICE`、各语言 README 和 `licenses/README.md` 必须列入保护清单；商业版的 `SUPPORT.md`、`CONTRIBUTING.md`、`.github/SECURITY.md` 也列入。`check` 会校验存在的文件都已列入。
+- **同步后先 render。** 代码同步后，在**目标仓**先执行 `render`，把同步带入的 POM 许可块改回目标仓的授权模型，再按“配置回归 → `check` → Maven 构建 → `git diff --check`”完成验证。
+- **授权一致性。** `check` 校验 `LICENSE` 与授权模型一致：开源版须为 Apache License 2.0 原文（比对 SHA-256），商业版首行须为商业版许可标题，且 README 与 `licenses/README.md` 须引用该许可；README、`licenses/README.md`、`NOTICE` 中出现另一版本的授权名称或已停用的许可名称时中止并列出文件；受管 POM 的许可块必须与授权模型完全一致，其他 POM 不得声明 thinglinks 许可。
+- Cloud 的 `check` 不扫描共享源码；共享代码和文档中不要写发行版本名称，发行差异只放在清单、授权文件和保护路径中。
 
 ## 部署与排障
 
