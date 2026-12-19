@@ -32,7 +32,7 @@ Agent Skills は、特定ドメインの **深いオンデマンドコンテキ�
 | [`thinglinks-util`](./skills/thinglinks-util/) | フレームワーク基盤 — プロトコル / スクリプト / キャッシュ / メッセージング / core | プロトコルコーデック、Groovy の実行と安全境界、typed cache-aside とロック、Kafka/RocketMQ、ブリッジ SPI、機密フィールド暗号化、core ユーティリティ、ビルド/リリース規則。 |
 | [`thinglinks-web`](./skills/thinglinks-web/) | フロントコンソール — Vue3 + Vben | IoT ページ、defHttp API、ルーティング/権限、共有コンポーネント、ルール通知、製品マニフェスト/ビルドゲート、ブラウザ設定の安全性、i18n と規約。 |
 | [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ ブローカープラグイン — `bifromq-plugin-pro` | 認証/ACL、Kafka イベント契約、setting/スロットリングの実装境界、実行時設定とログ安全性、互換バージョン、パッケージング、デプロイ。 |
-| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | ワークスペース構成 — Community monorepo ↔ Enterprise 各リポジトリ | **リポジトリ/パス特定。** リポジトリ対応表、ガバナンスファイル配置、独立**バージョンライン** + `bump-version.sh`、`changelogs/` 方式、Nacos テンプレートの**プレースホルダ規則**、コミット禁止ファイル、コミット規約、**セキュリティベースライン**(必須チェックリスト)。 |
+| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | ワークスペース構成 — オープンソース版 monorepo ↔ 商用版の各リポジトリ | **リポジトリ/パス特定。** リポジトリ対応表、ガバナンスファイル配置、独立**バージョンライン** + `bump-version.sh`、`changelogs/` 方式、Nacos テンプレートの**プレースホルダ規則**、コミット禁止ファイル、コミット規約、**セキュリティベースライン**(必須チェックリスト)。 |
 | [`thinglinks-ai`](./skills/thinglinks-ai/) | AI サービス — MCP のツール選択と実行時ガードレール | **MCP を使いこなす/作る。** どの質問にどのツール、連携順序、返却フィールドの本当の意味、決して言ってはいけないこと(読み取り専用・サーバ側で注入される identity・組織レベルのフィルタが効かない点)、シナリオ別ワークフロー、ツール追加のサーバ側ルール。 |
 
 ## 🚀 インストール

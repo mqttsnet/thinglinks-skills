@@ -2,9 +2,9 @@
 name: thinglinks-workspace
 description: >
   Use when you need to locate the right ThingLinks repository, project directory, or
-  file-placement rule across the two product lines: the Community monorepo (thinglinks —
+  file-placement rule across the two product lines: the Open Source monorepo (thinglinks —
   contains thinglinks-cloud / thinglinks-web / thinglinks-web-visualize / thinglinks-job /
-  bifromq-plugin) and the standalone Enterprise repos (thinglinks-cloud-pro-datasource-column,
+  bifromq-plugin) and the standalone Commercial repos (thinglinks-cloud-pro-datasource-column,
   thinglinks-web-pro, bifromq-plugin-pro, thinglinks-web-pro-visualize, thinglinks-job-pro,
   thinglinks-util-pro), plus the workspace repos that sit on neither line (mobile, scada, C SDK,
   edge). Covers repo-to-repo mapping, **where the two editions have diverged** (module count,
@@ -13,21 +13,22 @@ description: >
   five-component `bump-version.sh` orchestrator, the changelogs/ per-release layout, Nacos config
   template placeholder rules, and which local files must never be committed. Also carries the
   cross-project security baseline (hard requirements checklist).
-  Trigger whenever the user mentions 社区版/开源版/旗舰版 repo layout, 版本号/升版本, CHANGELOG,
+  Trigger whenever the user mentions 开源版/商业版 (formerly 社区版/旗舰版) repo layout, 版本号/升版本, CHANGELOG,
   产品清单/.thinglinks-product.env, 安全基线/安全红线/安全自检, or asks where a project /
   module / config template lives, or which edition a repo belongs to.
 ---
 
 # ThingLinks Workspace(双产品线仓库结构)
 
-同一工作区下平级存放。**社区版 = 一个 monorepo;旗舰版 = 按工程拆分的独立仓**,子项目目录树大体同构(模块同名同层级)。
+同一工作区下平级存放。**开源版 = 一个 monorepo;商业版 = 按工程拆分的独立仓**,子项目目录树大体同构(模块同名同层级)。
+只有这两个发行版本:开源版(`community` / `open-source`)与商业版(`commercial` / `commercial`)。旧称"社区版""旗舰版"分别对应开源版、商业版;`enterprise` 编码和 `dual-license` 授权模型已停用,产品配置脚本会直接拒绝。
 但两条线已经在若干处实质分叉 —— 见 §2,**动手前先确认自己在哪条线上**。
 
 ## 1. 仓库映射
 
-**五个组件两条线一一对应**,旗舰版每个组件都是独立仓,不存在"社区特有组件"。
+**五个组件两条线一一对应**,商业版每个组件都是独立仓,不存在"开源版特有组件"。
 
-| 工程 | 社区版(monorepo `thinglinks/` 内) | 旗舰版(独立仓) |
+| 工程 | 开源版(monorepo `thinglinks/` 内) | 商业版(独立仓) |
 | --- | --- | --- |
 | IoT 微服务后端 | `thinglinks-cloud/` | `thinglinks-cloud-pro-datasource-column` |
 | 管理控制台(Vue3) | `thinglinks-web/` | `thinglinks-web-pro` |
@@ -42,7 +43,7 @@ description: >
 
 ### 不在双线映射内的仓
 
-同工作区还平级放着这些,**它们不参与五组件版本编排,也没有社区/旗舰对偶**:
+同工作区还平级放着这些,**它们不参与五组件版本编排,也没有开源版/商业版对偶**:
 
 | 仓 | 是什么 |
 | --- | --- |
@@ -58,9 +59,9 @@ Edge 已有专属 skill，其余上述工程按各仓 README 与代码行事，�
 ## 2. 两条线已经分叉的地方(动手前先确认)
 
 早期两边"同名同构",现在不是了。**判定当前在哪条线:仓库根 `.thinglinks-product.env`
-的 `THINGLINKS_EDITION_CODE`(`community` / `enterprise`)。**
+的 `THINGLINKS_EDITION_CODE`(`community` / `commercial`)。**
 
-| | 社区版 | 旗舰版 |
+| | 开源版 | 商业版 |
 | --- | --- | --- |
 | cloud 一级模块 | 20 个 | **21 个**(多 `thinglinks-ai`) |
 | 服务间调用 | `@FeignClient` | **Spring HTTP Interface**(`@HttpExchange` + `@ImportHttpServices` + `@HttpServiceFallback`) |
@@ -82,10 +83,11 @@ dependencies-parent。
 
 ## 3. 治理文件存放规则
 
-- **monorepo:LICENSE / LICENSE-COMMERCIAL / CONTRIBUTING / CODE_OF_CONDUCT / SUPPORT / `.github/` / `.editorconfig` / `.gitattributes` 只放仓库根**,子项目目录一律不放(子项目 README 链接用 `../LICENSE` 形式指根)。
-- monorepo 的第三方声明集中在根 `licenses/`(`NOTICE` + 各依赖 license 文本),**不在仓库根平铺 `NOTICE`**;旗舰各仓则是根 `NOTICE`。
-- 旗舰各仓是独立仓,各自持有整套治理文件。
-- 子项目保留自己的多语言 README(`README.md` / `.zh-CN` / `.ja` / `.ko`);社区版措辞用 Community Edition(社区版),旗舰仓用 Enterprise(旗舰版)。
+- **授权文件:每个仓库只有一个 `LICENSE`,只放一份协议。** 开源版是未经修改的 Apache License 2.0 原文,不附加任何条款(品牌规则写在 `TRADEMARKS.md`,署名靠 `NOTICE`);商业版是《thinglinks 商业版许可协议》。`LICENSE-COMMERCIAL` 已废止,不要再创建。thinglinks-job 与 util 内的 `thinglinks-xxl-job-core` 源自 XXL-JOB,两个版本都保持 GPL v3,不附加任何条款。
+- **monorepo:** 根目录放 `LICENSE`、`NOTICE`、`TRADEMARKS.md`、`licenses/`(`README.md` 组件许可清单与上游 license 文本)以及 CONTRIBUTING / CODE_OF_CONDUCT / SUPPORT / `.github/` / `.editorconfig` / `.gitattributes`。会单独分发的子项目(util、web、web-visualize、bifromq-plugin)另带同一份 Apache 2.0 `LICENSE`;thinglinks-job 带 GPL v3 `LICENSE` 与 `NOTICE`;Cloud 直接引用根目录 `../LICENSE`。
+- **商业版各仓**是独立仓,授权文件布局一致:`LICENSE`(《thinglinks 商业版许可协议》,5 个仓库内容相同;Job 为 GPL v3)、`NOTICE`、`licenses/README.md`(固定五节:本仓库代码 / 随源码分发的第三方组件 / 运行环境中间件 / 随服务包分发的驱动与客户端 / 依赖库)、`licenses/*.txt`、`SUPPORT.md`、`CONTRIBUTING.md`、`.github/SECURITY.md`,前端另有 `public/licenses/`;以上都列入同步保护路径。商业版协议只约束"专有部分"(未在开源版公开的代码),与开源版相同的代码仍适用 Apache 2.0。各组件《产品配置快捷操作》的"授权文件位置"一节说明每个文件改哪里。价格、服务时效不写进任何授权或治理文件,只在官网和合作协议中体现。
+- 子项目保留自己的多语言 README(`README.md` / `.zh-CN` / `.ja` / `.ko`)。发行版本名称(开源版 / 商业版)只写在 README、`LICENSE` 和产品清单这类受保护文件里;共享源码和共享文档保持中性;Util、Job、BifroMQ 插件和 Web 的产品配置检查会扫描并拒绝散落的版本名称。
+- **跨版本同步:** 两边清单中 `THINGLINKS_SYNC_PROTECTED_PATHS` 列出的路径双向排除(不覆盖目标仓的同名文件,也不带入源仓的这些文件)。同步后在目标仓执行 `render` / `product:render`、`check` / `product:check` 和测试:render 会按目标仓授权模型改回 POM 许可块,check 校验 `LICENSE` 与授权模型一致(开源版须为 Apache 2.0 原文,商业版首行为商业版许可标题且 README 引用该许可),并拒绝另一版本的授权名称。
 
 ## 4. 版本线与产品清单
 
@@ -95,19 +97,19 @@ Edge 等上节独立产品使用自己的发布清单、package.json、镜像与
 
 | 线 | 当前形态 | 怎么改 |
 | --- | --- | --- |
-| 社区 | `1.4.0`,五组件统一 | monorepo 根 `scripts/bump-version.sh <ver>` |
-| 旗舰 | 各仓独立(cloud 1.0.9 / bifromq 1.0.9 / util 1.0.9…) | 各仓 `scripts/product-config.sh set-component-version <ver>` |
+| 开源版 | `1.4.0`,五组件统一 | monorepo 根 `scripts/bump-version.sh <ver>` |
+| 商业版 | 各仓独立(cloud 1.0.9 / bifromq 1.0.9 / util 1.0.9…) | 各仓 `scripts/product-config.sh set-component-version <ver>` |
 | util | 独立发版周期 | 各消费方清单里的 `THINGLINKS_UTIL_VERSION`,**不随组件版本走** |
 
 ### `bump-version.sh` 是编排器,不是批量替换
 
-社区版根脚本是**五组件版本升级编排器**(cloud / job / bifromq-plugin / web / web-visualize):
+开源版根脚本是**五组件版本升级编排器**(cloud / job / bifromq-plugin / web / web-visualize):
 读各组件 `.thinglinks-product.env` 的 `THINGLINKS_COMPONENT_VERSION`,再逐个委派给该组件自己的
 产品配置工具(后端 `scripts/product-config.sh set-component-version`、前端
 `scripts/product-config.mjs set-version`),**任一组件失败就回滚已改的那几个**。
 `bump-version.sh check` 只读校验、不写。
 
-旗舰各仓的 `scripts/bump-version.sh`(如 cloud-pro)只是一层薄封装,转调本仓
+商业版各仓的 `scripts/bump-version.sh`(如 cloud-pro)只是一层薄封装,转调本仓
 `product-config.sh set-component-version`。
 
 **不要手改 pom `<revision>` / package.json version**,那会让清单与派生产物对不上,
@@ -116,7 +118,7 @@ Edge 等上节独立产品使用自己的发布清单、package.json、镜像与
 ### util 版本两条线并不一致
 
 `THINGLINKS_UTIL_VERSION` 是每个消费组件各自声明的,不是全局统一的 ——
-社区版 cloud 是 `1.0.8.3` 而 bifromq-plugin 是 `1.0.8.1`,旗舰版都是 `1.0.9`。
+开源版 cloud 是 `1.0.8.3` 而 bifromq-plugin 是 `1.0.8.1`,商业版都是 `1.0.9`。
 回答"用的哪个 util 版本"必须先说清是哪个组件。
 
 ## 5. 变更日志规则
@@ -127,7 +129,7 @@ Edge 等上节独立产品使用自己的发布清单、package.json、镜像与
 
 ## 6. 配置与凭证规则
 
-- Nacos 配置模板在 cloud 仓的 `docs/config/nacos/DEFAULT_GROUP/`(社区 28 个 dataId,旗舰 29 个,多一个 `thinglinks-ai-server.yml`)。
+- Nacos 配置模板在 cloud 仓的 `docs/config/nacos/DEFAULT_GROUP/`(开源版 28 个 dataId,商业版 29 个,多一个 `thinglinks-ai-server.yml`)。
 - 模板内**一律中性占位符**:主机 `127.0.0.1`、口令 `your-mysql-password` / `your-redis-password` / `your-aliyun-access-key-id` / `your-dingtalk-webhook-token` 等;真实 IP、真实口令及其"打乱变体"都不允许入库。
 - **永不提交的本地文件**:cloud 的 `src/main/filters/config-dev.properties`(环境凭证)、web 的 `.env.development`(本地地址);web 的 lockfile 按 `.gitignore` 约定(monorepo 忽略 `pnpm-lock.yaml` / `package-lock.json`)。
 
@@ -143,5 +145,5 @@ Edge 等上节独立产品使用自己的发布清单、package.json、镜像与
 
 ---
 
-> 📌 **最后核对**:2026-08-22,对照 thinglinks(monorepo,1.4.0)与旗舰各仓当前检出。
+> 📌 **最后核对**:2026-08-22,对照 thinglinks(monorepo,1.4.0)与商业版各仓当前检出。
 > 模块清单、脚本子命令与版本取值以各仓当前代码和 `.thinglinks-product.env` 为准。

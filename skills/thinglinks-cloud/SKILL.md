@@ -17,7 +17,7 @@ description: >
   created_org_id tenant line), product manifest rendering, MQ namespace derivation, and Nacos/Seata
   deployment namespaces. (3) Video: the streaming platform (GB28181 SIP signalling and cascade, ONVIF, RTSP proxies,
   JT/T 1078 vehicle video with platform-side PS muxing, ZLMediaKit hooks and per-node hook credentials, device liveness). (4) Security/runtime governance: the AI/MCP service (thinglinks-ai: MCP credential filter, `/inner/mcp/**` downstream contract), TDS/TDengine SQL hardening, Groovy/SpEL/FreeMarker sandboxing,
-  internal service RPC endpoints (Spring HTTP Interface on Enterprise, OpenFeign on Community),
+  internal service RPC endpoints (Spring HTTP Interface on the Commercial edition, OpenFeign on the Open Source edition),
   ACL cache/runtime debugging. Trigger whenever the user mentions ThingLinks, 规则脚本, 设备上行/下行, 物模型, 设备影子,
   网关/鉴权/Sa-Token, 多租户, `/inner`, 服务间调用/Feign/HttpExchange, 定时任务/XXL-Job/执行器/调度中心, 产品配置/版本号/MQ 命名空间/Nacos/Seata, TDS/TDengine 安全, MCP/AI 服务/内部接口, Groovy 沙箱, 流媒体/GB28181/国标级联/ONVIF/RTSP/JT1078/车载视频/视频设备接入/摄像机注册不上/点播没画面, 版本发布/灰度/影子, OTA 升级/版本切换, or the
   gateway/oauth/system/base/broker/mqs/rule/link/video modules — even without saying "ThingLinks".
@@ -79,7 +79,7 @@ ThingLinks 云端是多模块平台,技术栈 **Spring Cloud(WebFlux 网关 + Sa
 | File | Content | When to read |
 | --- | --- | --- |
 | [system/architecture.md](references/system/architecture.md) | 系统基础模块图 + **boot/cloud Facade 双实现**(与 IoT 下行 Facade 同范式) | 看系统基础全貌 / 改 facade |
-| [system/service-rpc.md](references/system/service-rpc.md) | **服务间调用按发行分叉**:旗舰 `@HttpExchange` + `@ImportHttpServices` + `@HttpServiceFallback` 三件套、社区 `@FeignClient`;header 透传、`@Lazy`、`R.timeout()` 语义 | 加/改任何下游服务调用 |
+| [system/service-rpc.md](references/system/service-rpc.md) | **服务间调用按发行分叉**:商业版 `@HttpExchange` + `@ImportHttpServices` + `@HttpServiceFallback` 三件套、开源版 `@FeignClient`;header 透传、`@Lazy`、`R.timeout()` 语义 | 加/改任何下游服务调用 |
 | [system/gateway.md](references/system/gateway.md) | WebFlux 网关:Nacos 路由、Sa-Token 鉴权过滤器、Sentinel、CORS、放行表、sop-gateway | 改网关路由/鉴权/限流 |
 | [system/auth.md](references/system/auth.md) | Sa-Token 登录/令牌、授权类型、登录流程、网关校验 + header 信任 | 改登录/认证/权限 |
 | [system/multi-tenant.md](references/system/multi-tenant.md) | DATASOURCE_COLUMN:动态数据源 + `created_org_id` 列租户线 + 数据权限;Def* vs Base* | 改多租户/数据隔离 |
@@ -166,6 +166,6 @@ ThingLinks 云端是多模块平台,技术栈 **Spring Cloud(WebFlux 网关 + Sa
 
 ---
 
-> 📌 **最后核对**：2026-09-14（video 三篇、视频定时任务清单、子设备下行、重试判据，对照 pro 当前代码）；其余内容 2026-08-22，对照旗舰 `thinglinks-cloud-pro-datasource-column` 与社区 monorepo 当前检出。
+> 📌 **最后核对**：2026-09-14（video 三篇、视频定时任务清单、子设备下行、重试判据，对照商业版当前代码）；其余内容 2026-08-22，对照商业版 `thinglinks-cloud-pro-datasource-column` 与开源版 monorepo 当前检出。
 > 类名、包名和配置契约随版本演进，落地前核对当前源码 `com.mqttsnet.thinglinks.*` 与根目录产品清单；
 > **服务间调用、模块清单、JDK 与 util 版本两条产品线并不一致**，动手前先确认发行。

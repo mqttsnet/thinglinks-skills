@@ -3,9 +3,9 @@
 > **先确认你在哪条版本线上再动手。**两条线的服务间调用方式已经不一样了,
 > 照着另一条线写出来的代码编译不过,或者编译过了但启动时找不到 bean。
 > 判定方法:仓库根 `.thinglinks-product.env` 的 `THINGLINKS_EDITION_CODE`
-> (`enterprise` / `community`),或直接 grep 一下 `@HttpExchange`。
+> (`commercial` / `community`),或直接 grep 一下 `@HttpExchange`。
 
-| | 社区版(monorepo `thinglinks/thinglinks-cloud`) | 旗舰版(`thinglinks-cloud-pro-*`) |
+| | 开源版(monorepo `thinglinks/thinglinks-cloud`) | 商业版(`thinglinks-cloud-pro-*`) |
 | --- | --- | --- |
 | 客户端接口 | `@FeignClient` + `@PostMapping` | `@HttpExchange` + `@PostExchange` |
 | 服务名写在哪 | 接口注解的 `name=` 上 | **不在接口上**,在 `@ImportHttpServices(group=…)` |
@@ -18,7 +18,7 @@
 
 ---
 
-## 旗舰版:HTTP Interface 三件套
+## 商业版:HTTP Interface 三件套
 
 一个下游调用要三样东西齐了才能跑起来,少任何一样的症状都不是编译错误。
 
@@ -142,7 +142,7 @@ private DefUserApi defUserApi;
 6. 调用方模块的 pom 依赖了目标服务的 `*-cloud-impl` 没有(只依赖 `-api` 时编译全过、启动才炸)
 7. 网关访问 `/xxx/inner/**` 仍被拒绝
 
-## 社区版写法(勿混用)
+## 开源版写法(勿混用)
 
 ```java
 @FeignClient(name = "${thinglinks.feign.tenant-server:thinglinks-broker-server}",

@@ -13,7 +13,7 @@
 以及两个 Feign 日志类;取而代之的是 Spring 的 **HTTP Interface**(`RestClient` +
 `@HttpExchange`)。
 
-> **消费方版本不一致**:社区版组件仍锚在 1.0.8.x,那条线上 Feign 装配还在。
+> **消费方版本不一致**:开源版组件仍锚在 1.0.8.x,那条线上 Feign 装配还在。
 > 判断某个仓属于哪一边看它自己的 `.thinglinks-product.env` 的 `THINGLINKS_UTIL_VERSION`。
 > 上层怎么写客户端接口见 [`thinglinks-cloud` / service-rpc](../../thinglinks-cloud/references/system/service-rpc.md)。
 

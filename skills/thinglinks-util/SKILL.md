@@ -38,7 +38,7 @@ description: >
 
 > **版本线**:util 独立发版,当前 `1.0.9`(已适配 Spring Boot 4)。
 > 消费方各自在 `.thinglinks-product.env` 里用 `THINGLINKS_UTIL_VERSION` 锚定,**两条产品线并不一致** ——
-> 社区版组件还在 1.0.8.x。回答「用的哪个 util 版本」必须先问清是哪个组件。
+> 开源版组件还在 1.0.8.x。回答「用的哪个 util 版本」必须先问清是哪个组件。
 
 ## 工作规则
 
