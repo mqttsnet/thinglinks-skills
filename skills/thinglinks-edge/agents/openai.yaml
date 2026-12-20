@@ -1,4 +1,4 @@
 interface:
   display_name: "ThingLinks Edge"
-  short_description: "设备接入、点表配置、云边故障诊断与 Edge 实例维护指南"
+  short_description: "协议模板选型与试读、点表配置、告警与自动诊断、云边与命令排障、账号权限与 Edge 实例维护"
   default_prompt: "使用 $thinglinks-edge 帮我接入现场设备，核对 Cloud 物模型，并定位采集、状态或命令链路的问题。"

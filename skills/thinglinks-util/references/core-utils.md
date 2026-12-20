@@ -4,24 +4,27 @@
 
 ## SnowflakeIdUtil(`utils`)
 
-64 位雪花(epoch 2022-01-01),线程安全(synchronized),时钟回拨抛异常,workerId/datacenterId 在进程启动时随机生成。
+64 位雪花,起始时间 `START_TIMESTAMP = 1672444800000L`(即 2022-12-31 00:00 UTC;源码注释写的 "2022-01-01" 不准)。线程安全(synchronized),时钟回拨抛异常,workerId/datacenterId 在进程启动时随机生成。
 
 | 方法 | 返回 | 用途 |
 | --- | --- | --- |
 | `SnowflakeIdUtil.nextId()` | String(16 位) | 完整值对 `10^16` 取模后的兼容 ID,不保证硬性全局唯一 |
 | `SnowflakeIdUtil.nextLong()` | long | **协议 mid 等数值字段**,保留完整雪花值 |
-| `nextId(int n)` | String(≥16) | 对完整值按指定位数取模/补零 |
-| `nextLongId()` | long | 完整 64 位雪花值 |
+| `nextId(int n)`(实例方法) | String(≥16) | 对完整值按指定位数取模/补零;`n < 16` 抛 `IllegalArgumentException` |
+| `nextLongId()`(实例方法) | long | 完整 64 位雪花值;静态入口 `nextLong()` 即调它 |
 
 随机 node id 没有跨 JVM 协调机制；多个实例可能选中同一 `(workerId, datacenterId)`。需要严格多节点唯一时，使用有持久化/协调节点标识的 ID 方案，不能只依赖本类注释中的“全局唯一”。
 
 ## LampJacksonModule(`jackson`) — 全局序列化定制
 
-`SimpleModule`,Spring Boot 自动注册到 ObjectMapper。注册:
+Jackson 3(`tools.jackson.*`)的 `SimpleModule`。**不是 Spring Boot 自动发现的**:由 `thinglinks-boot` 的 `BaseConfig`
+里 bean 名为 `thinglinksJsonMapperBuilderCustomizer` 的 `JsonMapperBuilderCustomizer` 在 `findAndAddModules()` 之后 `addModule(new LampJacksonModule())`
+(后注册者覆盖同类型序列化器,所以它优先),cloud 的 `WebConfiguration extends BaseConfig` 才让它进到主 ObjectMapper;`JsonUtil` 自己的 mapper
+也按同样顺序注册了一份。不继承 `BaseConfig` 的应用拿不到这套规则。注册:
 
 | 类型 | 序列化器 |
 | --- | --- |
-| LocalDateTime / LocalDate / LocalTime | 对应 Serializer(`yyyy-MM-dd HH:mm:ss` 等) |
+| LocalDateTime / LocalDate / LocalTime | 对应 Serializer 与 Deserializer(`yyyy-MM-dd HH:mm:ss` / `yyyy-MM-dd` / `HH:mm:ss`) |
 | **`Long.class` / `Long.TYPE`** | **`ToStringSerializer`(Long→String)** |
 | BigInteger / BigDecimal | `ToStringSerializer` |
 
@@ -70,3 +73,7 @@
 | `SpringUtils` / `ContextUtil` / `TenantUtil` | `utils`,`context` | Bean 获取 / 上下文 / 租户 |
 | `Constants` | `constant` | `PROJECT_PREFIX = "thinglinks"` |
 | `TreeUtil` / `CollHelper` / `StrUtils` / `ArgumentAssert` | `utils` | 树 / 集合 / 字符串 / 断言 |
+
+---
+
+> 📌 **最后核对**:2026-12-19,对照商业版 `thinglinks-util-pro` `thinglinks-core` / `thinglinks-boot`(与开源版逐字相同)与 cloud `BaseEvent`、`AclMatcherUtil`。

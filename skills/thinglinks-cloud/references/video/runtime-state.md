@@ -43,22 +43,41 @@
 
 | 层 | 事件 | 约束 |
 | --- | --- | --- |
-| entity(协议无关) | `DeviceInfoOnline` / `Offline` / `UpdatedEvent`、`ChannelInfoOnline` / `Offline` / `UpdatedEvent`、`DeviceKeepaliveEvent`、`MediaServerOnline` / `Offline` / `Change` / `DeleteEvent`、`DeviceAlarmEvent` | 协议层要通知业务层时只能用这一层 |
-| biz(媒体 hook) | `MediaArrivalEvent` / `MediaDepartureEvent` / `MediaPublishEvent` / `MediaNotFoundEvent` / `MediaRecordMp4Event` / `MediaRtpServerTimeoutEvent`、`HookZlmServerStartEvent` / `HookZlmServerKeepaliveEvent`、`MediaServerRegisteredEvent` / `MediaServerCapabilityDetectedEvent` | biz 的 listener 不得依赖协议 bean |
+| entity(协议无关) | `DeviceInfoOnline` / `Offline` / `UpdatedEvent`、`ChannelInfoOnline` / `Offline` / `UpdatedEvent`、`DeviceKeepaliveEvent`、`MediaServerOnline` / `Offline` / `Change` / `DeleteEvent`、`DeviceAlarmEvent`、`AudioBroadcastEvent` | 协议层要通知业务层时只能用这一层 |
+| biz(媒体 hook / 设备档案) | `MediaArrivalEvent` / `MediaDepartureEvent` / `MediaPublishEvent` / `MediaNotFoundEvent` / `MediaRecordMp4Event` / `MediaRtpServerTimeoutEvent`、`HookZlmServerStartEvent` / `HookZlmServerKeepaliveEvent`、`MediaServerRegisteredEvent` / `MediaServerCapabilityDetectedEvent`、`VideoDeviceDeletedEvent` | biz 的 listener 不得依赖协议 bean |
 | biz-protocol(协议专属) | GB28181 的 18 类信令事件(见 [gb28181.md](gb28181.md))、`Jt1078DeviceOnlineEvent` / `Jt1078DeviceOfflineEvent` / `Jt1078StreamReadyEvent` | 定义、发布、监听都在协议包内闭环,不渗透到 biz |
 
-- `DeviceInfoOnlineEvent` / `DeviceInfoOfflineEvent` 由 `SipEventPublisher`(国标)和 `DeviceKeepaliveTimeoutServiceImpl`(超时)发。
+- `DeviceInfoOnlineEvent` / `DeviceInfoOfflineEvent` 只由 `SipEventPublisher`(国标注册 / 注销)和 `DeviceKeepaliveTimeoutServiceImpl`(超时)发。**其它协议的翻转不走这两个事件**:
+  - ONVIF / RTSP 探测翻转后,`ActiveStreamLivenessProbe` 往 Redis 频道 `video:device:liveness:changed`(`VideoChannelConstant.DEVICE_LIVENESS_CHANGED`)发 `DeviceLivenessChangedEventSource`;**当前后端没有订阅方**。
+  - JT/T 1078 鉴权上线 / 断链下线发 `Jt1078DeviceOnlineEvent` / `Jt1078DeviceOfflineEvent`,**当前没有监听器**。
+  - 结果:这两类设备的上下线不会经 `DeviceStatusWebSocketPusher` 实时推给前端(库与缓存是对的,页面刷新可见)。要接实时推送,订阅那个 Redis 频道 / 给 JT1078 事件加 listener,桥接成 `DeviceInfoOnline/OfflineEvent`,别在协议包里直接调推送器。
 - iot-executor 会加载 biz 的 listener;hook 类 listener 在执行器里没有事件源,不会触发。
+- **删除设备**:`VideoDeviceServiceImpl` 删除时发 `VideoDeviceDeletedEvent`(源在 entity `VideoDeviceDeletedEventSource`),`DeviceGroupDeviceDeletedListener` **同步、同事务**清理:先断该设备的分组绑定,再按层级由深到浅删它名下由 Catalog 同步建出来的分组(`sourceDeviceIdentification`);仍有其它设备或子分组的分组保留(日志 `[设备删除] 分组仍有内容，保留`)。清理失败会连带回滚删除。要做跨 `@DS` 的清理得改 `AFTER_COMMIT`,别直接加在这个同步监听里。
 
 ## 前端推送(Spring WebSocket,集群路由)
 
 | 服务内端点 | 内容 |
 | --- | --- |
 | `/anyone/videoSocket/deviceStatus/{tenantId}` | 设备上下线(`DeviceStatusWebSocketPusher` 听 `DeviceInfoOnline` / `OfflineEvent`),外加每条连接一个定时快照(通道状态、拉流代理、推流清单) |
-| `/anyone/videoSocket/alarm/{tenantId}` | 告警(`AlarmWebSocketPusher` 听 `DeviceAlarmEvent`;`DeviceAlarmNotificationListener` 同时发通知) |
+| `/anyone/videoSocket/alarm/{tenantId}` | 告警(`AlarmWebSocketPusher` 听 `DeviceAlarmEvent`;`DeviceAlarmNotificationListener` 同时发通知)——**当前代码里没有任何地方发布 `DeviceAlarmEvent`**,这一路实际不会推,见下文「告警与通知」 |
 | `/anyone/videoSocket/mediaServerMetrics/{tenantId}/{serverId}` | 媒体节点实时指标 |
 
 - 网关对应路由 id `wsVideo`(`Path=/wsVideo/**`)。
-- 会话表 `VideoWebSocketSessionHolder` 是 Spring Bean:设备状态与告警是两个租户级广播频道(principal 固定为 `BROADCAST`)。推送方与连接持有方常不在同一节点,走集群注册表 + Stream 投递,发送侧装配在 `WsVideoClusterConfig`。
-- 身份放在每连接一份的 `WebSocketSession#getAttributes()`(握手拦截器写入),`WebSocketAuthGuard.requireSameTenant` 校验租户。**不要**改回 `@ServerEndpoint`:它的 `getUserProperties()` 被同一端点的所有连接共享,握手并发时会互相覆盖身份。
+- 会话表 `VideoWebSocketSessionHolder` 是 Spring Bean:设备状态与告警是两个租户级广播频道(principal 固定为 `broadcast`,租户由 `WsPrincipal` 携带)。推送方与连接持有方常不在同一节点,走集群注册表 + Stream 投递,发送侧装配在 `WsVideoClusterConfig`。
+- 身份放在每连接一份的 `WebSocketSession#getAttributes()`(握手拦截器 `WebSocketAuthHandshakeInterceptor` 写入网关传来的用户 / 企业 / 员工头),`WebSocketAuthGuard.requireSameTenant` 校验租户。**不要**改回 `@ServerEndpoint`:它的 `getUserProperties()` 被同一端点的所有连接共享,握手并发时会互相覆盖身份。
+- **设备状态端点**握手时同样冻结身份快照,每条连接每 10 秒(`SNAPSHOT_INTERVAL_MS`)在该快照的上下文里查一次通道状态、拉流代理、推流清单推给自己(不含设备在线状态,设备上下线只靠事件推)。
+- **媒体指标端点**不走集群路由:每条连接自己起定时任务查指标推给自己。它要求握手时冻结的身份快照(`WebSocketAuthGuard.requireLoginIdentitySnapshot`,只含 tenant / company / dept / user),每次推送在 `WebSocketContextScope.open(snapshot)` 里执行,定时线程按该连接自己的身份(租户 / 单位 / 部门 / 用户)建立上下文,不会串到别的连接或池线程残留的上下文;快照缺失或租户不符直接按策略违规关闭。
+- 浏览器经网关 `/wsVideo/...` 连入;商业版 video-server 端口只认网关签名,直连握手 403。
 - 通道上下线、目录新增通道、拉流代理 / 推流的增删改**不单独铺事件**,靠 `deviceStatus` 端点的定时快照覆盖。
+
+
+## 告警与通知
+
+- **落库**:GB28181 `AlarmNotifyMessageHandler`、ONVIF `OnvifAlarmService` 调 `VideoDeviceAlarmService.saveAlarm` 写 `video_device_alarm`(`handle_status` 缺省 0)。JT/T 1078 目前不产生告警记录。
+- **处理流转**(`/deviceAlarm/*`):`handle_status` 0 待处理 → `confirm` 1 处理中(记处理人)→ `resolve` 2 已处理;`ignore` / `batchIgnore` 3 已忽略。状态机是严格的:`confirm` 只认 0,`resolve` 只认 1,`ignore` 认 0 / 1,不满足时**静默不变**、接口仍返回成功(待处理的告警直接点「解决」不会生效);另有 `page` / `list` / `statistics` / `unhandledCount` / `clear`。通用的 `/deviceAlarm/handle` 直接写传入的 `handleStatus`,参数说明写的是「1 已处理 / 2 已忽略」,与表注释不一致,前端应优先用前三个专用接口。
+- **通知订阅** `video_notify_subscription`(`/notifySubscription`,`GET /notifySubscription/variables?eventType=` 列模板变量):异步(`videoDefaultExecutor`)按事件类型匹配启用的订阅,`priority_filter` 非空时再按告警级别过滤 → 渲染模板 → `MsgFacade.sendByTemplate` 走消息中心(钉钉 / 企业微信等渠道凭据放 `channel_config`)。变量表 `NotifyVariableEnum` 列了 `ALARM` / `DEVICE_ONLINE` / `DEVICE_OFFLINE` / `STREAM_CLOSE` 四类,但**只有 `ALARM` 有发送方**(`DeviceAlarmNotificationListener`),而它听的 `DeviceAlarmEvent` 目前没人发布 —— 所以现在配了订阅也收不到视频告警通知。`${sys.domain}` 取 Nacos `notify.domain`。
+- 要让实时告警与通知生效,应在 `saveAlarm` 成功后发布 `DeviceAlarmEvent`(带 `alarmId` 与设备信息),不要在各协议 handler 里各自调推送器 / 通知器。
+
+---
+
+> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,含 `d63293448` 删除设备清理分组、`e3c72cdf9` 媒体指标连接身份)与开源版 `thinglinks`(`feature/202612_v1.5`)代码一致;事件发布方 / 订阅方按全仓 grep 核对。

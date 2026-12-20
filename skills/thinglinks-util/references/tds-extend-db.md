@@ -6,17 +6,17 @@
 
 ## 扩展库不再只有 TDengine
 
-自 `feat(tds): 扩展库支持 ClickHouse 与 IoTDB` 起,扩展库(时序库)支持三种引擎:
-**TDengine / ClickHouse / IoTDB**。
+扩展库(时序库)支持三种引擎:**TDengine / ClickHouse / IoTDB**。商业版 1.0.9 与开源版 1.5.0 的 tds-starter、
+`thinglinks-databases` 代码相同。
 
 驱动是**非 optional 预置**(与 taos / dm 一样),这是「切引擎只改 Nacos 数据源配置」的前提 ——
 optional 依赖不会传递到各业务服务,运行期会 `ClassNotFoundException`。
-当前版本:`clickhouse-jdbc` 0.9.0(classifier `all`)、`iotdb-jdbc` 2.0.8。
+版本在 `thinglinks-parent` 管理:`clickhouse-jdbc` 0.9.0、`iotdb-jdbc` 2.0.8、`taos-jdbcdriver` 3.8.3;由 `thinglinks-databases` 直接依赖(clickhouse 用 classifier `all`)。
 
 ## 建库选项按引擎分开配
 
 三种引擎的建库子句**互不兼容**,把 TDengine 那串发给 ClickHouse 或 IoTDB 是语法错。
-`DatabaseProperties.ExtendSqlParameters` 因此拆成三项:
+`DatabaseProperties.ExtendSqlParameters`(`thinglinks-databases`,前缀 `thinglinks.database.extend-sql-parameters`)因此拆成三项:
 
 | 属性 | 默认 |
 | --- | --- |
@@ -24,7 +24,11 @@ optional 依赖不会传递到各业务服务,运行期会 `ClassNotFoundExcepti
 | `clickhouseCreateDatabaseOptions` | 空(CH 建库不需要额外子句,要指定 ENGINE 时才填) |
 | `iotdbCreateDatabaseOptions` | 空 |
 
-取哪一项由建库处**按扩展库数据源的 URL 判定**,不是由配置项显式选择。
+取哪一项由建库处(cloud `DynamicDataSourceServiceImpl.extendCreateDatabaseOptions`)**按扩展库数据源的 URL 判定**,不是由配置项显式选择:`DbPlusUtil.getDbType` 认出 ClickHouse 用 CH 那项,URL 含 `:iotdb:` 用 IoTDB 那项,其余(含识别不出)按 TDengine。
+
+⚠️ 表里的默认值只在对象被创建时才有:`DatabaseProperties.extendSqlParameters` 字段本身没有初始化,
+Nacos `database.yml` 里整段 `extendSqlParameters` 都不配时它是 `null`,cloud 建库会不带任何选项 ——
+TDengine 就拿不到 `precision 'ns'`。模板里这一段要保留。
 
 ## ⚠️ IoTDB 的时间精度是硬前提
 
@@ -55,7 +59,7 @@ NCHAR 按 UTF-32 每字符 4 字节计。
 
 ## `DbPlusUtil` 要认得出 URL,否则新建租户直接失败
 
-`DbPlusUtil` 按 `jdbc:(.*?):` 取引擎名再解析 host/port/db。识别清单里现在含
+`DbPlusUtil`(`thinglinks-core`,`com.mqttsnet.basic.utils`)按 `jdbc:(.*?):` 取引擎名再解析 host/port/db。识别清单里现在含
 `mysql` / `cobar` / `taos-rs` / `taos-ws` / `clickhouse` / `ch` / `iotdb`
 (这几种 URL 形态一致,`//host:port/db`,共用同一段解析)。
 
@@ -64,7 +68,7 @@ NCHAR 按 UTF-32 每字符 4 字节计。
 
 ## 类型映射与建表两个坑
 
-- **映射键统一小写**:`DATA_TYPE_MAPPING` 装载时对枚举名 `toLowerCase()`,手工补的别名
+- **映射键统一小写**:`TdDataTypeEnum.DATA_TYPE_MAPPING` 装载时对类型名 `toLowerCase()`,查找(`valueOfByDataType`)也先 `trim().toLowerCase()`;手工补的别名
   (`string` / `varchar` / `jsonobject` / `datetime` / `text` …)也必须小写。
   写成 `jsonObject` / `DateTime` 会查不到映射
 - **变长类型是否带长度由类型的 `quoted` 决定**,不再维护硬编码排除清单。
@@ -72,3 +76,8 @@ NCHAR 按 UTF-32 每字符 4 字节计。
 - **标签列名取常量**(`TdsConstants.DEVICE_IDENTIFICATION` / `TS` / `EVENT_TIME` …):
   ClickHouse 与 IoTDB 的 `INSERT` **必须写列名**,与建表时不一致就报「列不存在」。
   TDengine 上手写字面量不会立刻出问题,切引擎后才炸 —— 所以一律走常量
+
+---
+
+> 📌 **最后核对**:2026-12-19,对照商业版 `thinglinks-util-pro`(`thinglinks-tds-starter` / `thinglinks-databases` / `DbPlusUtil`,与开源版逐字相同)、
+> 商业版 cloud `DynamicDataSourceServiceImpl`、`ProductVersionPublishOrchestrator`、`TdSchemaInspector` 与 Nacos `database.yml`。

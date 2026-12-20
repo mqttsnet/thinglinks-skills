@@ -1,4 +1,4 @@
 interface:
   display_name: "ThingLinks Util"
-  short_description: "Develop protocol, script, cache, messaging, and core utilities"
+  short_description: "Develop protocol, script, cache, messaging, web foundation, and core utilities"
   default_prompt: "Use $thinglinks-util to guide a safe change in the ThingLinks framework foundation."

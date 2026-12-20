@@ -8,7 +8,7 @@
 
 ## 零、平台侧前置(所有协议)
 
-**1. 流媒体节点**(「流媒体服务器」页),至少一台在线。设备不指定「关联流媒体标识」时用租户的默认节点。
+**1. 流媒体节点**(「流媒体服务器」页),至少一台在线。设备不指定「关联流媒体标识」时,注册时绑默认节点(`is_default`)里心跳最近的一台,没有默认节点就记 `auto`、点播时现选;绑定的节点离线时点播也会自动换一台(见 [video.md](video.md))。
 
 | 控制台字段 | 后端字段 | 填什么 |
 | --- | --- | --- |
@@ -17,10 +17,10 @@
 | SDP地址 | `sdpHost` | 写进 SDP、让**设备推流**的地址,设备必须能到 |
 | 流播放地址 | `streamHost` | 拼进播放 URL、给**浏览器**的地址,浏览器必须能到 |
 | 是否开启自动配置 | `autoConfig` | ZLM 节点必须开启(不填按开启,保存 / 编辑时关闭会被拒绝):Hook 凭据要靠平台自动下发给节点才会激活 |
-| Hook回调地址 | `hookHost` | ZLM 回调平台用的网关前缀;留空走 Nacos `media.hook-domain-prefix` |
+| Hook回调地址 | `hookHost` | ZLM 回调平台用的**网关**前缀(形如 `http://<网关>:18760/video/anyTenant/zlmHook/index/hook`);留空走 Nacos `media.hook-domain-prefix`。商业版不能填 video-server 自己的地址,直连会 403 |
 | 多端口RTP收流端口范围 / RTP发流端口范围 | `rtpPortRange` / `sendRtpPortRange` | 收流端口段要在防火墙 / NAT 上放通 |
 
-**2. 对设备可达的地址**:部署侧 `SIP_PUBLIC_HOST` / `SIP_PUBLIC_PORT`(GB28181 与 JT1078 都靠它),多副本各填各的。「SIP 节点」页的「接入地址」就是摄像机该填的 SIP 服务器地址 / 端口;显示「未配置」时是自动识别的网卡地址,跨网段的设备可能到不了。
+**2. 对设备可达的地址**:部署侧 `SIP_PUBLIC_HOST` / `SIP_PUBLIC_PORT`(GB28181 与 JT1078 都靠它),多副本各填各的。JT1078 只能单副本;GB28181 目前也应只用一个信令执行节点(SIP Dialog 在进程内,见 [video.md](video.md))。「SIP 节点」页的「接入地址」就是摄像机该填的 SIP 服务器地址 / 端口;显示「未配置」时是自动识别的网卡地址,跨网段的设备可能到不了。
 
 ## GB28181(摄像机 / NVR / 下级平台,设备主动注册)
 
@@ -36,7 +36,8 @@
 | 自动建档通道数上限 | `autoRegisterChannelLimit` | 缺省 64;自动建档的设备上报的通道数超过它时挂起目录同步 |
 | 是否默认 | `isDefault` | 出站 SIP(INVITE / BYE)的 From 取默认配置 |
 
-- 设备注册按 Redis 里的路由缓存找租户。改完配置不生效时点「刷新缓存」(或等 XXL `refreshSipTenantConfigCacheJobHandler`)。
+- 设备注册按 Redis 里的路由缓存找租户。改完配置不生效时点「刷新缓存」(`POST /sipConfig/refreshCache`,或等 XXL `refreshSipTenantConfigCacheJobHandler`)。
+- 商业版开发分支上**新开通**的租户,建表脚本还缺 `video_sip_config.ip_whitelist` 等 1.0.9 列,保存 / 查询 SIP 配置会报未知列;按 1.0.9 `tenant-schema.sql` 补列,或等待合入 `hotfix/2026.12-gateway-tenant-init`(见 [video.md](video.md))。
 
 ### 设备侧(摄像机的「平台接入 / GB28181」页,各厂商叫法略有差异)
 
@@ -64,7 +65,7 @@
 
 ### 验收
 
-设备列表显示在线 → 通道列表有通道(没有就点「同步目录」,即 `POST /videoDevice/syncCatalog`)→ 实时监控里点播出画面。
+设备列表显示在线 → 通道列表有通道(没有就在「实时监控」页设备控制面板点「同步通道」,即 `POST /videoDevice/syncCatalog`)→ 实时监控里点播出画面。
 
 ## RTSP(平台主动拉流)
 
@@ -127,3 +128,7 @@
 - RTSP / ONVIF 是**媒体节点**去拉流,连通性要从媒体节点所在网络验证。
 - ONVIF 导入后就是拉流设备,在线显示靠探测,不靠设备注册。
 - JT1078 平台不自动建档;鉴权码不是在终端上随便设的,由平台在注册应答里下发。
+
+---
+
+> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与开源版 `thinglinks`(`feature/202612_v1.5`)代码一致;控制台文案对照商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`)`src/locales/lang/zh-CN/video/`。

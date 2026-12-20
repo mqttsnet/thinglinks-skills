@@ -1,7 +1,7 @@
 ---
 title: 可疑告警阈值复核
 description: 告警量异常多、或怀疑规则阈值配错量纲时,如何判断是真故障还是系统性误报
-requires: [list_rule_conditions, get_metric_stats, get_thing_model]
+requires: [list_rule_conditions, get_metric_stats, get_thing_model, get_alarm_records]
 ---
 
 # 可疑告警阈值复核
@@ -11,8 +11,12 @@ requires: [list_rule_conditions, get_metric_stats, get_thing_model]
 
 ## 判断步骤
 
+0. 用户是从一批告警问过来的:`get_alarm_records` 拿到的是**告警配置**的标识与名称,
+   不是联动规则的标识,不能直接拿去查条件。按产品查条件、或按名称关键字查规则,把可能触发它的规则找出来,
+   回答里说明是按什么对上的并请用户确认
 1. `list_rule_conditions` 取出该规则的阈值,以及它所比对的属性在物模型里的单位与量程。
-   按产品查才会与物模型比对;只按设备查是精确匹配,拿不到「该产品全部设备」型的条件
+   按产品查才会与物模型比对;只按设备查是精确匹配,拿不到「该产品全部设备」型的条件。
+   `thingModelCompared` 为 false 表示没比上(没传产品或物模型取不到),此时没有标记**不等于**阈值没问题
 2. `get_metric_stats` 取该属性在告警时段内的实际取值范围
 3. 三者并排比较:
 

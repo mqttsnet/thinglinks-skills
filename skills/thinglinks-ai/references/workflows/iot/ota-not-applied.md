@@ -15,6 +15,9 @@ requires: [list_ota_upgrade_tasks, get_ota_upgrade_records, get_product_version_
 
 **「升级到位了吗」看后者。** 升成功但版本没切、任务完成但设备没进范围,都会让两个数对不上。
 
+版本分布与设备详情归「设备与物模型」那一类能力,不归 OTA。凭证只勾了 OTA 时它们不在工具清单里 ——
+这时说明缺的是哪一项、请用户给凭证补勾后重连,**不要拿任务成功数顶替「到位了吗」的答案**。
+
 ## 逐台定位
 
 `get_ota_upgrade_records` 拿到每台的结果,按这四种分,下一步完全不同:

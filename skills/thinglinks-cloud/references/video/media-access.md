@@ -4,9 +4,24 @@ GB28181 信令层见 [gb28181.md](gb28181.md),总览与多协议 SPI 见 [video.
 
 ## ZLM hook(媒体事件入站)
 
-- 入口:controller `anytenant` 开放面 `/video/anyTenant/zlmHook/index/hook/{type}`;`HookTypeEnum` 枚举回调类型(`on_publish` / `on_play` / `on_stream_changed` / `on_stream_none_reader` / `on_record_mp4` / server start/keepalive…)。回调地址前缀优先取媒体节点上的 `hookHost`,留空走 Nacos `media.hook-domain-prefix`。
+- 入口:controller `anytenant` 开放面 `/video/anyTenant/zlmHook/index/hook/{type}`;`HookTypeEnum` 枚举回调类型(`on_publish` / `on_play` / `on_stream_changed` / `on_stream_none_reader` / `on_record_mp4` / server start/keepalive…)。回调地址前缀优先取媒体节点上的 `hookHost`,留空走 Nacos `media.hook-domain-prefix`(默认 `http://127.0.0.1:18760/video/anyTenant/zlmHook/index/hook`,即**网关**)。两者都必须指向网关:商业版 video-server 端口只认网关签名,hook 直连 18796 会全部 403(开源版 1.5.0 未合入签名)。
 - 处理模式:hook → 认证(见下)→ 解析租户(`mediaServerId@<tenantId>`)→ 转 **Spring 事件**(`media/zlm/event/HookZlmServer*Event`、`media/server/event/hook/{HookData,HookSubscribe}`,流到达 `MediaArrivalEvent`、录像完成 `MediaRecordMp4Event`)→ biz `manager/hook` 与各域 listener 消费。新增回调行为 = 加 listener,不改 hook 入口。
 - `on_publish` 应答里的 `enable_audio`(`HookResultForOnPublish`,默认 true)会**逐流覆盖**媒体节点自己的 `protocol.enable_audio`;改成 false,这路流的音频轨就整个没了。
+- 平台下发给 ZLM 的 hook(`ZLMMediaServerStatusManager` 的 `setServerConfig`):`on_play` / `on_publish` / `on_stream_changed` / `on_stream_none_reader` / `on_stream_not_found` / `on_server_started` / `on_server_keepalive` / `on_send_rtp_stopped` / `on_rtp_server_timeout` / `on_record_mp4`,`hook.timeoutSec=30`;`on_flow_report`、`on_http_access`、`on_rtsp_auth` 等置空不用。
+
+### 推流 / 播放鉴权(按 app 判定,失败一律拒绝)
+
+`ZlmHookAnyTenantController#authorizePublishBusinessDecision` / `#authorizePlayBusiness`,在 Hook 凭据通过之后再做业务授权;查询异常也按拒绝处理(日志 `on_publish business authorization failed closed` / `on_play …`)。
+
+| app | `on_publish` 放行条件 | `on_play` 放行条件 |
+| --- | --- | --- |
+| `rtp`(国标 / JT1078 收流) | stream 是该节点 SSRC 池里已分配的值 | 同左 |
+| `proxy`(RTSP / ONVIF 设备拉流) | 无专门分支,落到「其它 app」规则 | Redis 里有 `RtspPlayService` 起流时登记的代理授权(`StreamInfoManager#authorizeProxyStream`,停流时撤销) |
+| `talk`(广播对讲) | 对讲会话授权 | 对讲会话授权 |
+| 其它 app | `video_stream_push` 有同 app + stream + 媒体节点的未删除记录(大小写敏感) | 同左 |
+
+- 外部 RTMP / RTSP 推流要先在「推流」页(`/videoStreamPush`)登记 app / stream / 节点,否则 on_publish 被拒。
+- 「拉流代理」页(`/videoStreamProxy`,表 `video_stream_proxy`)与 RTSP 设备是两条路:它按页面填的 app / stream / 源地址调 ZLM `addStreamProxy`(或 FFmpeg 源),带重试计数与 `last_error`;**不**写代理授权,也不在 `video_stream_push` 留记录,所以它的流在 on_play 上走「其它 app」分支。这类流播放被拒时先看这一条(核对 `VideoStreamProxyServiceImpl` 与 `authorizePlayBusiness`)。
 
 ### Hook 凭据
 
@@ -54,8 +69,8 @@ GB28181 信令层见 [gb28181.md](gb28181.md),总览与多协议 SPI 见 [video.
 - 配置 `thinglinks.video.jt1078.*`(`Jt1078Config`):`signal-port`(代码默认 7611)、`media-ip`(留空回落 `sip.public-host`)、`media-port`(**无默认,不配则实时预览与回放下发不了**)、`read-idle-seconds`(180)、`media-idle-seconds`(30)、`stream-ready-timeout-millis`(15000)、`talk-receive-host`(对讲下行接收地址,一般不用配)。
 - **最容易搞错**:`0x9101` 里带的是平台的 `media-ip:media-port`,不是媒体节点端口。填成媒体节点端口,终端会把 1078 裸流直推过去,那边不认,**不报错也不出画面**。
 - **先建档后接入**:未建档终端注册按标准回 `0x04`(数据库中无该终端),不自动建档。
-- **租户路由**:上行只带手机号,`Jt1078TenantRouter` 查 `def_jt1078_tenant_index` 绑租户上下文(索引由 video-server 的 `Jt1078TenantIndexReconciler` 定时对账);Netty IO 线程复用,用完必须 `clear()`。
-- 在线状态:注册 / 心跳 / 注销都走 `updateDeviceLiveness`,超时置离线交给 XXL 保活任务。**只能单副本**(会话在进程内 `Jt808SessionRegistry`),见 [video.md](video.md)。
+- **租户路由**:上行只带手机号,`Jt1078TenantRouter` 查 Redis 全局 Hash `def_jt1078_tenant_index`(key 不含租户段,field = 手机号,value 带 `tenantId` / `createdOrgId`,`Jt1078TenantIndexCacheKeyBuilder`)绑租户上下文;索引建档时写入,由 video-server 的 `Jt1078TenantIndexReconciler` 定时对账(缺省启动 30 秒后、每 10 分钟)。Netty IO 线程复用,用完必须 `clear()`。
+- 在线状态(都走 `updateDeviceLiveness`):鉴权 `0x0102` 通过才置在线(`TerminalAuthHandler`,注册 `0x0100` 只下发鉴权码、不置在线),心跳 `0x0002` 续期(`TerminalHeartbeatHandler`),连接关闭置离线(`Jt808ChannelHandler`;注销 `0x0003` 只应答并断链,走同一路径;`read-idle-seconds` 180 秒无报文也会断链)。XXL 保活任务兜底。**只能单副本**(会话在进程内 `Jt808SessionRegistry`),见 [video.md](video.md)。
 - 对讲:`Jt1078TalkStrategy` / `Jt1078TalkDownlinkService`;接收端口只在持有终端连接的那个副本上。
 
 封装里错了不报错的位置:
@@ -71,11 +86,15 @@ GB28181 信令层见 [gb28181.md](gb28181.md),总览与多协议 SPI 见 [video.
 | --- | --- | --- |
 | `RtspProxyLivenessListener`(`MediaArrivalEvent`,app=`proxy`) | 只写在线 | 按代理授权记录反查设备;流离开**不**判离线(多半是无人观看拆流) |
 | `RtspPlayService` 注册拉流代理失败 | 只写离线 | 设备当场没应答 |
-| `ActiveStreamLivenessProbe` 周期探测 | 双向 | ONVIF `GetSystemDateAndTime`(规范免认证)/ RTSP `OPTIONS`(`RtspProbeClient`,回 401 也算活);连续失败达阈值才判离线 |
+| `ActiveStreamLivenessProbe` 周期探测 | 双向 | ONVIF `GetSystemDateAndTime` / RTSP `DESCRIBE`(判据见下);连续失败达阈值才判离线 |
 
+- **判据是「对端是不是那台设备 / 那路流在回答」**,不是「有没有字节回来」(设备前面常隔着代理、端口映射、内网穿透,它们在设备不在时照样回 502/504、404 页面甚至 200 的 HTML):
+  - ONVIF(`OnvifSoapClient`):响应体是 SOAP 1.1/1.2 Envelope(含任意状态码下的 SOAP Fault)或 HTTP 401 → 在线;其余(连不上、超时、非 SOAP 应答)→ 不可达;`xaddr` 本身不合法 → `SKIPPED`(档案问题,不判离线)。
+  - RTSP(`RtspProbeClient`):对流地址发 `DESCRIBE`(保留查询串,不建会话)→ 2xx / 401 / 403 在线;404、454、5xx、连不上、读超时(3s)、非 RTSP 应答 → 不可达。不再用 `OPTIONS`:流媒体服务器 / NVR 对任意路径的 OPTIONS 都回 200,流断了也照答。
+  - 两个客户端都**显式直连**(`NO_PROXY`),不吃 JVM 级 `http.proxyHost` / SOCKS 代理。
 - 代理流到达与周期探测都先比对当前状态,只在**翻转**时调 `updateDeviceLiveness`;稳态不写库(写一次会连带刷缓存、联动通道)。
 - 配置:`video.liveness-probe.interval-ms`(默认 300000)、`video.liveness-probe.failure-threshold`(默认 3)。
-- 连续失败计数放 Redis(`LivenessFailureCacheKeyBuilder`,按租户 + 设备分 field),TTL = 间隔 ×(阈值 + 1),探通即删。**不要**加全局清理(会跨租户抹掉计数),也不要改回进程内 Map(逐租户探测互相覆盖,重启清零)。
+- 连续失败计数放 Redis:**每租户一把 Hash** `{prefix}:{tenantId}:video:def_liveness_failure:obj:{tenantId}`,field = 设备标识(`LivenessFailureCacheKeyBuilder`);租户缺失直接抛错,不降级成全局 key。TTL = 间隔 ×(阈值 + 1),每次累加后续期,探通即删 field。**不要**加全局清理(会跨租户抹掉计数),也不要改回进程内 Map(逐租户探测互相覆盖,重启清零)。
 - 调度在 video-server 的 `ActiveStreamLivenessProbeScheduler`(`@Scheduled`),不是 XXL-Job:探测实现在 biz-protocol,执行器 classpath 上没有。
 - 多副本各跑一份,按节点表 `LivenessProbeNodeManager` 分片:在线节点按 `nodeId` 排序,下标即分片号。节点死活看 field 上的 `registerTime`(超过「间隔 × 2 + 60 秒」摘除),**不能靠 key TTL**:Hash 过期是整 key 级,任一副本续期就把死节点一起续上。副本拿到租户列表后才注册自己。
 
@@ -85,3 +104,7 @@ GB28181 信令层见 [gb28181.md](gb28181.md),总览与多协议 SPI 见 [video.
 - RTSP / ONVIF / JT1078 是**接入协议**,落库后的设备 / 通道仍是统一的 `video_device` / `video_channel` 模型。
 - 没有 ISUP 接入(`video/isup` 已删),别再按 ISUP 找类。
 - 厂商差异的适配点在 GB28181 侧(`DeviceAdapter` / `VendorProtocolAdapter`),见 [gb28181.md](gb28181.md)。
+
+---
+
+> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,含 `7a07a5852` 探活判据与租户计数)与开源版 `thinglinks`(`feature/202612_v1.5`)代码一致;推流 / 播放鉴权按 `ZlmHookAnyTenantController` 核对。

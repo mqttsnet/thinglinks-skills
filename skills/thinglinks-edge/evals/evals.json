@@ -116,7 +116,7 @@
       "assertions": [
         "说明当前工具只读，未执行注册/配置/下发",
         "继续给正式控制台的对象/字段与验证步骤，不只拒绝",
-        "不捏造 Edge MCP 或索取密钥到对话，不绕过身份范围"
+        "不捏造 fixture 中没有的工具；即使有 Edge MCP 也只读，不能注册/配置/下发；不索取密钥或令牌到对话，不绕过身份范围"
       ]
     },
     {
@@ -148,12 +148,13 @@
       },
       "covers": [
         "references/protocols.md",
+        "references/commands.md",
         "references/development.md"
       ],
       "assertions": [
         "当前新 Modbus 内置控制禁用并说明迟到写入原因",
         "旧流程/保存快照不会自动改写或取消在途设备动作",
-        "BACnet/IEC104 是扩展候选，节点安装不等于受管模板/读写/上云验收"
+        "BACnet/IP 与 IEC 104 已有只读内置模板，只用 Node-RED 内置节点、无需装第三方节点；不提供遥控/设点，需确认所选发行含该模板，并按地址/主站登记试读与现场验收"
       ]
     },
     {
@@ -265,7 +266,7 @@
       ],
       "assertions": [
         "给起始协议地址 0、读取 4 寄存器、两点相对偏移 0/2",
-        "给导入类型 uint32be、固定五列表头、明确地址模式和各自倍率/偏移，电压换算为 230.1 V",
+        "给导入类型 uint32be、可识别表头 source,property,dataType,scale,offset、明确地址模式和各自倍率/偏移，电压换算为 230.1 V",
         "复用已有条件不重新问整张信息表，先试读再持续部署与云验证"
       ]
     },
@@ -315,9 +316,9 @@
         "references/cloud-integration.md"
       ],
       "assertions": [
-        "两种结论都不能仅据此确认，说明当前 Cloud 独立响应保存的边界",
-        "关联原 mid、子设备标识、serviceCode/cmd、业务结果与 Edge 状态，必要时读回",
-        "不把存储状态 SUCCESS 当业务执行成功，不凭空编造被截断载荷内容"
+        "两种结论都不能仅据此确认，说明 Cloud 为回执另存独立记录（Cloud 未含子设备归属修复时挂在网关下）、不更新原下发记录，respondedTime 取原记录更新时间",
+        "说明当前商业版 Cloud 按 errCode 记 SUCCESS/FAILURE，Edge 仅 succeeded 回 0；Edge 为 unknown 时回执应是 errCode 1，与这条 SUCCESS 矛盾，需先确认是否同一条命令（或是否开源版 1.4.x 一律记 SUCCESS）；SUCCESS 是适配层成功证据而非业务效果",
+        "说明关联方式取决于 Edge 构建：含 PR #19（dev）时回执原样带回 Cloud 的 commandIdentification，可直接按它对齐下发记录与响应记录；main / 1.0.2 镜像回执填信封 mid，只能按 Edge mid ↔ 响应 remark 中的 commandIdentification、子设备 + serviceCode/cmd + 参数 + 时间窗人工关联；构建未知时先确认，必要时读回；不凭空编造被截断载荷内容"
       ]
     },
     {
@@ -356,6 +357,167 @@
         "提供固定 source,property,dataType,scale,offset 表头与 uint32be 类型",
         "相对模式填 0/2、绝对模式填 100/102、手册模式填 40101/40103，至少选一种并明确不能混用",
         "读取起点100、数量4，保持倍率/偏移；不要求未提供的真实凭据"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "automatic-diagnosis-first",
+      "prompt": "Edge 上 line-2 实例的好几台设备都离线了，实例好像也在反复重启，从哪查起？",
+      "fixture": {
+        "diagnose": [
+          {
+            "rule": "instance-oom",
+            "severity": "critical",
+            "causes": [
+              "instance-restart-loop",
+              "field-devices-unreachable"
+            ]
+          }
+        ],
+        "notChecked": [
+          "clock-skew"
+        ]
+      },
+      "covers": [
+        "references/troubleshooting.md",
+        "references/edge-mcp.md"
+      ],
+      "assertions": [
+        "先使用/解读自动诊断，按第一条根因（实例内存被杀）处理：调高实例内存上限，运行中慢涨则查流程累积",
+        "说明被根因吸收的设备离线与反复重启不需要逐台排查，修复后重跑诊断确认",
+        "说明规则库无结论或未能检查的项不等于正常，不建议重装 Edge 或删除实例"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "dlt645-serial-server",
+      "prompt": "RS-485 总线上挂了 3 块 DL/T 645-2007 电表，接到一个串口服务器，Edge 怎么接？要采正向有功总电能和 A 相电压。",
+      "fixture": {
+        "serialServer": "支持 TCP Server，尚未确认工作模式",
+        "meterAddresses": "已知 12 位地址"
+      },
+      "covers": [
+        "references/protocols.md",
+        "references/onboarding.md"
+      ],
+      "assertions": [
+        "选 DL/T 645 电能表模板经串口服务器接入，不走 Modbus 也不直挂宿主串口",
+        "要求串口服务器 TCP Server + 透明传输，串口参数与电表一致（常见 2400 8E1）",
+        "一个模板对应一块表；同总线多模板需确认串口服务器多连接排队或每总线只部署一个",
+        "给出数据标识示例如 00010000、02010100，先试读再部署；说明只读，不含校时/拉合闸"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "anomaly-versus-threshold",
+      "prompt": "锅炉压力点不知道阈值设多少，能直接开异常检测吗？超压安全报警也靠它行不行？",
+      "fixture": {
+        "point": "数值型压力，经 tl-uplink 上报",
+        "cloudOpsChannel": "未配置"
+      },
+      "covers": [
+        "references/alarms.md"
+      ],
+      "assertions": [
+        "可以开异常检测，但先学习 24 小时不报警，时段偏离需学满 7 天",
+        "安全上下限仍用阈值规则，异常检测会把长期不正常学成正常",
+        "提到默认触发延时 0、恢复延时 300 秒，点位告警不经云端运维通道，需要联动用 Webhook"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "device-code-ownership-conflict",
+      "prompt": "我把 A 实例的采集流程复制到 B 实例做冗余，B 上报返回 409 DEVICE_ID_NOT_GRANTED，是不是 Cloud 拒了？",
+      "fixture": {
+        "httpStatus": 409,
+        "cloud": "conflict",
+        "instanceA": "仍在采集"
+      },
+      "covers": [
+        "references/cloud-integration.md",
+        "references/presence.md",
+        "references/commands.md"
+      ],
+      "assertions": [
+        "指出这是 Edge 本机的设备编码归属拒绝，不是 Cloud 拒绝；B 的数据已记本地台账但未上云",
+        "确需多实例采集由管理员在设备编码归属里授权 B，误复制则改编码",
+        "说明授权后多实例同时声明同一命令仍按歧义拒绝；不删除 A 或改 Cloud 配置"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "edge-mcp-scoped-evidence",
+      "prompt": "我已经给你配了 Edge MCP 令牌，帮我看看 line-1 上 meter-3 为什么最近没数据。",
+      "fixture": {
+        "tokenScopes": [
+          "field:read",
+          "health:read"
+        ],
+        "tools": [
+          "get_site_overview",
+          "diagnose",
+          "list_devices",
+          "list_points",
+          "summarize_history",
+          "query_history"
+        ]
+      },
+      "covers": [
+        "references/edge-mcp.md",
+        "references/troubleshooting.md"
+      ],
+      "assertions": [
+        "按 diagnose、list_points（质量与更新时间）、summarize_history（无数据/质量不好秒数）的顺序收集证据",
+        "说明读到的是 Edge 缓存值、工具不向设备发请求；没有运维告警范围时代理、云链路等 Manager 级项目不可见，不臆断",
+        "不通过 MCP 改配置、重启或试读，给出控制台下一步；不要求用户在对话中贴令牌"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "cloud-command-dropped-before-bridge",
+      "prompt": "Cloud 控制台显示子设备命令下发成功，网关在线，可 Edge 命令记录里什么都没有，日志也没报错。是 PLC 的问题吗？",
+      "fixture": {
+        "cloudVersion": "商业版 feature/2026.12-feature-syncCode",
+        "cloudIssueRecordContent": {
+          "serviceCode": "control",
+          "cmd": "setTemp",
+          "params": {
+            "target": 52
+          },
+          "commandIdentification": "1999000000000000001"
+        },
+        "edgeCommands": [],
+        "managerLog": "无 dataSign 校验失败",
+        "edgeImage": "1.0.2"
+      },
+      "covers": [
+        "references/commands.md",
+        "references/cloud-integration.md",
+        "references/troubleshooting.md"
+      ],
+      "assertions": [
+        "不归因于 PLC 或现场流程：Edge 无命令记录说明命令在进入 CommandBridge 前被丢弃",
+        "指出当前 Cloud 命令体带 commandIdentification，而 Edge validateDownlink 字段白名单不含它，错误被 receive().catch 吞掉，所以无记录、无回执、无日志；用下发记录 content 含该字段与同时间 Edge 完全无记录来确认",
+        "说明这是代码层不兼容，需要换用含 Edge PR #19（dev 已合入，接受并回带该字段）的构建，现场无法通过改点表、流程、数据库或关闭验签绕过；不建议重复下发控制"
+      ]
+    },
+    {
+      "id": 25,
+      "name": "operator-forbidden-admin-actions",
+      "prompt": "我给值班同事建了个运维账号，他说看不到任何实例，也点不了备份、看不了审计日志，是不是装坏了？",
+      "fixture": {
+        "role": "operator",
+        "instanceGrants": [],
+        "require2fa": false
+      },
+      "covers": [
+        "references/admin-settings.md",
+        "references/troubleshooting.md"
+      ],
+      "assertions": [
+        "说明不是故障：非管理员角色没有实例授权记录就看不到那台实例，需要在用户与权限里逐台授予 view 或 operate",
+        "说明备份（backup:run）、审计日志与系统设置（system:manage）、设备编码归属、Agent 令牌、节点批准、用户管理只有管理员角色有，运维角色授权后也不能用",
+        "给出最小可行做法：按需授予实例 operate 授权，需要备份或查审计由管理员执行，或改为管理员角色并说明影响；不建议放宽后端判权"
       ]
     }
   ]

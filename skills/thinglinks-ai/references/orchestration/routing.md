@@ -15,6 +15,13 @@
 | 下发的命令有没有生效 | [device](domains/device.md) |
 | 有哪些大屏、这个图为什么没数据 | [view](domains/view.md) |
 | 连不上、凭证有没有问题 | `check_mcp_connection`,只用于排查接入,不要拿它回答业务问题 |
+| 某类工具不见了、调用报「作用域不包含」 | 凭证作用域,见 [boundaries/identity-injection](../boundaries/identity-injection.md) |
+
+## 先看手里有哪些工具
+
+工具清单随凭证作用域裁剪,同一个问题换一把凭证,能用的工具可能不同。
+归域之后,目标域的工具不在清单里,就不要假装它在、也不要拿别的域凑 ——
+按作用域那条直接告诉用户缺哪一项。
 
 ## 一句话对应多个域时,按证据链排序
 
