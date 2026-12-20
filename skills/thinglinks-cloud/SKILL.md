@@ -119,11 +119,11 @@ ThingLinks 云端是多模块平台,技术栈 **Spring Cloud(WebFlux 网关 + Sa
 | [iot/rule-plugin.md](references/iot/rule-plugin.md) | 规则插件:open-exp 插件包(不是 pf4j)、插件 / 实例 / 映射 / 心跳四表、安装请求发往实例 `/inner/ruleOpen/installPlugin`、商业版只给 Nacos 注册的规则实例签名 | 安装插件失败(403)、插件实例登记、改插件管理 |
 | [iot/thing-model.md](references/iot/thing-model.md) | 物模型 services/properties/datatype/enumlist、版本发布建表 | 对齐字段/类型、版本发布 |
 | [iot/product-version-publish.md](references/iot/product-version-publish.md) | 发布编排:FULL/CANARY/SHADOW 策略、灰度名单(去百分比)、整条记录幂等 rerun 重试、灰度期 previousFullVersionNo | 改发布编排/灰度/影子改绑/重试 |
-| [iot/ota.md](references/iot/ota.md) | OTA 升级包 `product_version_no` 目标版本 + `OtaModelVersionSwitcher` 双触发迁绑;设备版本切换/分布原语(switchBoundProductVersion / countDeviceVersionDistribution) | 改 OTA 切版本 / 设备改绑原语 / 版本分布 |
+| [iot/ota.md](references/iot/ota.md) | OTA 升级包 `product_version_no` 目标版本 + `OtaModelVersionSwitcher` 双触发迁绑;设备版本切换/分布原语(switchBoundProductVersion / countDeviceVersionDistribution);**任务节奏与已知缺陷**(5 分钟一轮、「全部设备」圈不到、任务删不掉、失败不自动重发、版本提前改写) | 改 OTA 切版本 / 设备改绑原语 / 版本分布;OTA 任务不动或结果不对 |
 | [iot/cache.md](references/iot/cache.md) | LinkCacheDataHelper / DeviceCacheVO / ProductCacheVO / productModel | handler/脚本里取缓存 |
 | [iot/device-data.md](references/iot/device-data.md) | DeviceDataProcessingService 落库:TDengine 超表/子表 + 设备影子 | 落库流程、子表排查 |
 | [iot/acl-topic-match.md](references/iot/acl-topic-match.md) | ACL 在 BifroMQ 插件内判定(打包默认关闭、元数据优先、HTTP 回退、结果缓存)+ 两套 matcher(`#`、前导 `/` 规则);handler 路由是 Java 正则 | topic 匹配 / ACL 断连 |
-| [iot/device-access.md](references/iot/device-access.md) | 设备接入:连接鉴权 / ACL 端点、clientId·凭证派生、WS/MQTT 接入、上行 topic→handler、上行帧 | 接设备 / 模拟上行测试 |
+| [iot/device-access.md](references/iot/device-access.md) | 设备接入:连接鉴权 / ACL 端点、clientId·凭证派生、WS/MQTT 接入、上行 topic→handler、上行帧、**子设备在线状态与标识规则** | 接设备 / 模拟上行测试 / 网关子设备离线或数据丢失 |
 | [iot/device-product-admin.md](references/iot/device-product-admin.md) | 设备 / 产品管理面:CA 证书(SSL 认证、吊销、客户端证书包、SSL 测试器)、设备分组 / 位置、二维码、批量造设备、产品 Topic(基础 Topic 重建)、设备动作记录、看板计数、缓存刷新 / 连接状态同步 inner 接口 | 设备证书连不上、管分组 / 位置 / Topic、批量造数、看板对不上、在线状态不准 |
 | [iot/card.md](references/iot/card.md) | 物联卡:卡档案 / 运营商通道 / 卡-设备登记、运营商分派(三家策略)、`/cardSimOpen` 需登录(`carrierQuery` / `carrierOperate`)、无同步任务、已知缺陷 | 改物联卡、对接运营商、排查卡查询 / 变更失败 |
 | [iot/edge-integration.md](references/iot/edge-integration.md) | Edge 网关/子设备身份、绑定版本、数据/状态/命令 Topic、Cloud 落库及独立回执记录边界;**Edge `main` / 1.0.2 镜像拒收带 `commandIdentification` 的命令,`dev`(PR #19)已修**;结合只读 MCP | 现场设备经 Edge 上云、云边数据/在线状态/回执不一致、Cloud 下发了 Edge 没执行 |

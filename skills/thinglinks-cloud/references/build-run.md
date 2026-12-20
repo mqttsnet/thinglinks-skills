@@ -29,7 +29,7 @@
 其他端口以 Nacos 中各服务 yml 的 `server.port` 为准(base 18764、oauth 18773、system 18778、generator 18780、tds 18788、view 18792、card 18794、video 18796、mobile 18798、ai 18800、
 monitor 18762、sop-admin 18765、openapi 18766、sop-gateway 18750、执行器 18900/18910、调度中心 18767)。
 
-**依赖中间件**:Nacos(配置/注册。**端口两个值都会遇到**:Maven filter 四个 profile 的默认都是 `nacos.port=8848`,而 `docker-compose` 用环境变量覆盖成 `NACOS_PORT: 18848` —— 连不上时先看这次是怎么起的)、Kafka(上行事件流、设备事件、桥接入站)、Redis(缓存/会话/指标,以及 WS 跨节点投递的注册表与 Stream)、TDengine(时序,扩展库也可换 ClickHouse / IoTDB)、BifroMQ(MQTT broker,外部固定地址客户端 `spring.http.serviceclient.bifromq-api.base-url`,默认 `…:18091`)、MySQL(元数据)。平台内部不再使用 RocketMQ(Nacos 里的 `rocketmq.yml` 无服务导入)。部署必须显式提供 `NACOS_NAMESPACE` / `SEATA_NAMESPACE`。
+**依赖中间件**:Nacos(配置/注册。**端口两个值都会遇到**:Maven filter 四个 profile 的默认都是 `nacos.port=8848`,而 `docker-compose` 用环境变量覆盖成 `NACOS_PORT: 18848` —— 连不上时先看这次是怎么起的)、Kafka(上行事件流、设备事件、桥接入站)、Redis(缓存/会话/指标,以及 WS 跨节点投递的注册表与 Stream)、TDengine(时序,扩展库也可换 ClickHouse / IoTDB)、BifroMQ(MQTT broker,外部固定地址客户端 `spring.http.serviceclient.bifromq-api.base-url`,默认 `…:18091`)、MySQL(元数据)。平台内部不再使用 RocketMQ(Nacos 里的 `rocketmq.yml` 无服务导入);RabbitMQ 也不用装(`rabbitmq.yml` 缺省 `enabled: true`,但两版都没有服务标 `@EnableRabbitmqStarter`)。部署必须显式提供 `NACOS_NAMESPACE` / `SEATA_NAMESPACE`。
 
 **起法**:`cd docker && docker compose up -d` 一键拉全栈(`docker/docker-compose.yml`,先 `docker compose config` 检查必填变量);或 IDE 跑各模块主类 + 指向本地 Nacos。`SPRING_PROFILES_ACTIVE=test`。
 
@@ -46,6 +46,11 @@ monitor 18762、sop-admin 18765、openapi 18766、sop-gateway 18750、执行器 
 商业版开发分支 compose 还把 `NACOS_IP` / `NACOS_DISCOVERY_IP` 写死 `127.0.0.1`;待合入 `hotfix/2026.12-deploy-templates` 后改为从部署环境读取并强制,
 另外强制 AES、MySQL / TDengine 凭据、`BIFROMQ_API_SERVER`、`XXL_JOB_ACCESS_TOKEN`、执行器 `JOBS_IP`,模板见 `docker/.env.example`(细节见 `system/product-configuration.md`)。
 新建员工不填密码时用 `THINGLINKS_DEFAULT_PASSWORD`,为空会报「系统默认密码未配置」(不影响启动)。
+
+**新装环境的库**(开源版 1.5.0 / 商业版 1.0.9,2026-12-20 核对):
+
+- TDengine 的库不随 MySQL 基线导入:`database.yml` 扩展库缺省连接指向 `thinglinks_ds_c_defaults`,它和租户 1 的 `thinglinks_extend_1` 要手工建,选项与 `tdengineCreateDatabaseOptions` 一致(必须 `precision 'ns'`,见 `thinglinks-util` 的 tds-extend-db);之后开通的企业由 system 自动建。
+- 开源版 1.5.0 默认库基线 `docs/db/mysql/default/baseline/thinglinks_ds_c_defaults.sql` 还预置了状态 `05` 的「MqttsNet演示企业」(`483305815051076198`),租户基线却只有 `thinglinks_base_1.sql`。启动时 `loadSystemDataSource` 会为 05 / 15 状态的企业建连接池,库不存在时建池抛错(按代码推断,未实测)。新装时给它建空的 `thinglinks_base_483305815051076198`(TDengine 再建 `thinglinks_extend_483305815051076198`),或先改掉它的状态。商业版仓内没有全量初始化基线。
 
 ### 本地调试的 403(商业版)
 
@@ -96,3 +101,4 @@ monitor 18762、sop-admin 18765、openapi 18766、sop-gateway 18750、执行器 
 
 > 核对基线 2026-12-19:商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,1.0.9)与开源版 monorepo `thinglinks`(`feature/202612_v1.5`,1.5.0);
 > compose 待合入项对照商业版 `hotfix/2026.12-deploy-templates`、开源版 `fix/security-sync-from-pro`;「提交规范」是团队约定,代码仓里没有对应文件可核对。
+> 「新装环境的库」与 RabbitMQ 一句 2026-12-20 复核:商业版 `2faf2f0bb`(`database.yml`、`rabbitmq.yml`、`docs/db/mysql/1.0.9/`)、开源版 `824e1c78`(两份 MySQL 基线、`DynamicDataSourceServiceImpl.loadSystemDataSource`)。

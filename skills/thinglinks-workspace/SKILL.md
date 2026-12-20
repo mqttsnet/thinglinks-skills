@@ -48,7 +48,7 @@ description: >
 
 | 仓 | 是什么 |
 | --- | --- |
-| `thinglinks-docs` | 官方文档站(Rspress),建设中,计划部署到 `thinglinks.mqttsnet.com`;内容以各组件仓代码与 README 为准 |
+| `thinglinks-docs` | 官方文档站源码(Rspress 2,私有仓,`main` 分支,线上地址 `thinglinks.mqttsnet.com`;中文正文在 `docs/zh`,`/en/` 部分翻译),开源版与商业版共用一套正文、商业版差异用标签标出,建设中。它是面向用户的说明,不是核对依据:与组件仓代码不一致时以代码为准 |
 | `thinglinks-mobile` | UniApp 移动端 |
 | `thinglinks-scada-pro` | SCADA 组态(FUXA 派生,NodeJS + Angular) |
 | `thinglinks-web-pro-vben` | Vben 5.x 新控制台原型,与在用的 `thinglinks-web-pro` 并存 |
@@ -188,3 +188,4 @@ web / web-visualize 的 `product-config.mjs set-version`;三处 util 依赖用 `
 > 📌 **最后核对**:2026-12-19,对照开源版 thinglinks monorepo(`feature/202612_v1.5`,1.5.0 发布候选;`main` 为 1.4.0)
 > 与商业版各仓 `feature/2026.12-feature-syncCode`(1.0.9)。§3 授权与命名按 2026-12 授权规范化方案。
 > 模块清单、脚本子命令与版本取值以各仓当前代码和 `.thinglinks-product.env` 为准。
+> `thinglinks-docs` 一行 2026-12-20 按文档仓 `main`(`b1b9268`)的 README 与目录更新。

@@ -44,6 +44,7 @@
 ## 四、端到端测试流
 
 1. **造数据**:建设备(记下 `userName` / `password`,见 `device-access.md`);批量造设备可用 `POST /link/device/generator/generate`(`tenantId` 必须等于当前登录企业)。
+   接口建单台设备用 `POST /link/device/saveDevice`(控制台同一个接口,平台生成 `clientId` / `deviceIdentification`,产品、`appId`、账号密码、`deviceSdkVersion` 等照表单给);基类 `POST /link/device` 会按 `DeviceSaveVO` 校验,要求调用方自带设备标识和连接状态,不要用。产品的 `appId` 必填,取值是应用场景字典 `LINK_APPLICATION_SCENARIO` 的条目 key(开源版基线只有 `thinglinks-test`)。(商业版 1.0.9 / 开源版 1.5.0,2026-12-20 核对)
 2. **模拟上行**:连设备 + 发 datas —— 或先 `POST /mqs/transform/debug` 干跑转换(需先开调试开关)。
 3. **下发命令**:`issueCommands`(物模型命令)/ `sendMqttCustomMessage` / `sendWebSocketCustomMessage`(裸报文)。
 4. **校验**:影子 `queryDeviceShadow` · 历史 `getDataInRangeOrLastRecord` · 指令 `deviceCommand/page`(看响应记录的 `commandIdentification` 与 `errCode`)。
@@ -64,4 +65,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,含 `3eb45c6a0` 内部签名、`42639e740` 调试权限与删除手工消息入口)与开源版 `thinglinks`(`feature/202612_v1.5`);两版 IoT 代码一致,差异只有内部签名。网关前缀对照 `docs/config/nacos/DEFAULT_GROUP/thinglinks-gateway-server.yml`。
+> 📌 **最后核对**:2026-12-19(建设备接口 2026-12-20 复核 `2faf2f0bb` `DeviceController#saveDevice` 与 web `a5d4937a` 设备 / 产品表单),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,含 `3eb45c6a0` 内部签名、`42639e740` 调试权限与删除手工消息入口)与开源版 `thinglinks`(`feature/202612_v1.5`);两版 IoT 代码一致,差异只有内部签名。网关前缀对照 `docs/config/nacos/DEFAULT_GROUP/thinglinks-gateway-server.yml`。

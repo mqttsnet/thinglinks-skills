@@ -71,7 +71,10 @@ XXL-JOB 对齐官方 3.4.2):商业版当前 1.0.9,独立仓,升级 cloud 不会�
 3. **`EXECUTOR_IP` / `EXECUTOR_PORT`** —— 调度中心是**反向**用 XXL-RPC 调执行器的。
    容器化部署里 `ip` 填错(填成 127.0.0.1)会注册成功但调不动,现象是任务一直「调度失败」。
    XXL-RPC 端口(18901/18911)不经过服务间签名;执行器的 HTTP 端口(18900/18910)在商业版里和其他平台服务一样只收签名请求
-4. 任务本身在调度中心是否启用、cron 是否到点、路由策略与阻塞策略
+4. 任务本身在调度中心是否启用、cron 是否到点、路由策略与阻塞策略。**初始化后的启停两版不同**:开源版 1.5.0 基线
+   `thinglinks-job/docs/db/mysql/baseline/thinglinks_job.sql` 的 15 个任务全部 `trigger_status=0`(停止),新装环境的
+   OTA 任务一直「待发布」、缓存不预热、连接状态不同步,要在「任务管理」逐个启动;商业版 1.0.9 基线
+   `thinglinks-job-pro` `docs/db/mysql/baseline/thinglinks_job_1_0_9.sql` 的 16 个任务全部为 1(已启动)
 5. 最后才看业务日志:执行器日志在 `${logging.file.path}/{appname}/jobhandler`,保留 30 天
 
 ## 加一个定时任务
@@ -86,3 +89,4 @@ XXL-JOB 对齐官方 3.4.2):商业版当前 1.0.9,独立仓,升级 cloud 不会�
 > 核对基线 2026-12-19:任务清单两条线一致(商业版 `thinglinks-cloud-pro-datasource-column` 与开源版 monorepo `feature/202612_v1.5`);
 > 调度中心对照 `thinglinks-job-pro`(`feature/2026.12-feature-syncCode`,令牌校验见 `2fc8a82`)与 monorepo `thinglinks-job/`(1.5.0);
 > 执行器令牌校验见 cloud 提交 `6e1b1acb9`;compose 待合入项对照 `hotfix/2026.12-deploy-templates`。
+> 基线任务启停状态 2026-12-20 复核:`thinglinks-job-pro` `220f1bf`、monorepo `824e1c78`。

@@ -51,6 +51,12 @@ views/iot/link/
 
 新增数据类型或调整这类条件时，只改 `thingModel.ts`，不要在各个表单里各写一份。
 
+### 只在前端的规则与容易看错的显示(商业版 1.0.9，开源版 1.5.0 同名页面)
+
+- **应用场景 = 字段 `appId`**：产品、设备、分组和 OTA 的「应用场景」下拉取平台级字典 `LINK_APPLICATION_SCENARIO`(`dictComponentProps`)，产品和设备表单必填。开源版基线只预置 `thinglinks-test` 一项，新场景到开发运营系统的全局字典里加条目(各语言名称必填)。后端实体注释写「应用ID」，存的就是这个字典 key。
+- **OTA 升级任务**：「计划执行开始时间」至少晚于当前 10 分钟，只在 `otaUpgradeTasks.data.tsx` 校验，后端不查。**OTA 升级包**：「目标产品版本」必填，且 `IotProductVersionPicker` 只列影子策略版本(`otaUpgrades/Edit.vue`)，后端允许为空。后端的 OTA 缺陷见 cloud `iot/ota.md`。
+- **MQTT 调试页**(`operationMaintenance/debug/mqtt`)：「结构化命令」要先选设备和产品版本才可用(`canStructured`)，默认是原始报文。页面上显示的 topic 写死成 `/v1/devices/{所选设备}/command`，实际经 `issueCommands` 由后端按接收方的 `deviceSdkVersion` 拼 topic，子设备改发到父网关。排查时以指令记录和设备收到的为准，不看页面上的 topic。
+
 ## rule(规则引擎)
 
 ```
@@ -80,4 +86,4 @@ views/iot/mqs/bus/stats/     协议总线实时指标(健康度卡片 + 分发 /
 
 ---
 
-> 📌 核对基线：2026-12-19，商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`，1.0.9)；开源版 `thinglinks/thinglinks-web`(`feature/202612_v1.5`)抽查。
+> 📌 核对基线：2026-12-19，商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`，1.0.9)；开源版 `thinglinks/thinglinks-web`(`feature/202612_v1.5`)抽查。「只在前端的规则」一节 2026-12-20 对照 web-pro `a5d4937a`、开源版 `824e1c78` 与 cloud `2faf2f0bb`，并与文档站开发环境操作一致。

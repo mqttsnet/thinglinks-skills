@@ -29,6 +29,7 @@
 | `脚本安全校验未通过,禁止使用:…` | 商业版类型白名单拒绝了某个类 / 方法 / 属性 | 换白名单内的写法;确需的类在 rule 服务配 `thinglinks.groovy.engine.security.allowed-types`(见 `rule-script.md`) |
 | 命令 dataBody 多层 `\\\"` | 双重 `toJSONString` | 只序列化一次(见 `downlink-command.md`) |
 | `batch insert table data failed` / 表不存在 | 该版本服务的时序超表未建;或刚切了扩展库引擎 | 重新发布产品版本(建表 DDL 成功);切引擎后每个存量产品都要重发一次(见 `device-data.md`) |
+| `batch insert table data failed … 非法的 TDengine 标识符[tableName]: …_{设备标识}`,网关自己的数据也没了 | 报文里某个设备标识含 `-` 等字符(多见于 `topo/add` 注册的子设备),子表名过不了 `TdsSqlGuard`,整批写失败进 DLT | 标识只用字母 / 数字 / 下划线;已注册的删掉后换新标识(删过的标识不能复用,见 `device-access.md`) |
 | 调试正确但**真机无数据** | 命中三要素不齐,或设备没有绑定版本 | 核对 渠道/版本(=设备绑定版本)/主题模式;绑定版本为空的设备不会命中任何转换脚本 |
 | 刚发布的脚本不生效 | mqs 对「该产品该版本没有脚本」有 30s 本地空桶缓存(每个 mqs 实例各自计时);或脚本没启用(只有 `enable=true` 进桶) | 等 30s 再测;仍不生效回三要素 |
 | 产品发布新版本后脚本不再生效 | 脚本按版本绑定,设备改绑到新版本后旧版本的脚本不命中,平台不自动复制 | 在新版本下复制一份脚本(复制 → 改版本号 → 保存) |
@@ -53,4 +54,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与开源版 `thinglinks`(`feature/202612_v1.5`);日志锚点取自 `InboundScriptTransformer`、`DeviceDatasHandler`、`DevicePublishProcessor`、`DeviceDataProcessingServiceImpl`、link `DeviceServiceImpl`、rule `RuleOpenInnerController`、broker `DeviceOpenAccessProtocolWebSocketHandler`;信封校验对照 util `ProtocolMessageSignatureVerifierUtils`。
+> 📌 **最后核对**:2026-12-19(「非法的 TDengine 标识符」一行 2026-12-20 对照 `2faf2f0bb` / `824e1c78`,与文档站开发环境 mqs 日志一致),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与开源版 `thinglinks`(`feature/202612_v1.5`);日志锚点取自 `InboundScriptTransformer`、`DeviceDatasHandler`、`DevicePublishProcessor`、`DeviceDataProcessingServiceImpl`、link `DeviceServiceImpl`、rule `RuleOpenInnerController`、broker `DeviceOpenAccessProtocolWebSocketHandler`;信封校验对照 util `ProtocolMessageSignatureVerifierUtils`。

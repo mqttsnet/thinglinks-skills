@@ -45,6 +45,12 @@ fails at `validate`. The BifroMQ host JVM must be at least that major version, o
 fails with `UnsupportedClassVersionError`. Change it only through
 `scripts/product-config.sh set-java-version <major>`, never by editing POMs.
 
+The community image `mqttsnet-community/bifromq:3.3.5` (Aliyun registry) ships JDK 17.0.2 and
+amd64 only, so it cannot load the JDK 25 plugins of Commercial 1.0.9 / Open Source 1.5.0. Build an
+image that copies its `/home/bifromq` onto `eclipse-temurin:25-jre` and starts
+`./bin/standalone.sh start -fg`; the 2026-12 local dev environment runs exactly that. The upstream
+`bifromq/bifromq` image was not checked.
+
 ## Components
 
 | Module | SPI | Current responsibility |
@@ -124,4 +130,6 @@ and the required JVM flag, without deployment credentials.
 > source-header change `9358855`) and the Open Source monorepo `bifromq-plugin/`
 > (`feature/202612_v1.5`, 1.5.0 release candidate; `main` is 1.4.0), plus the BifroMQ 3.3.5
 > SPI sources. Versions, the Java target and SPI packages come from `.thinglinks-product.env`
-> and the POMs — re-check them there.
+> and the POMs — re-check them there. The community-image JDK note and the CONNACK codes in
+> `auth-acl.md` (2026-12-20) come from the local dev environment's BifroMQ Dockerfile and a
+> wrong-password connect test, consistent with `Reject.Code.NotAuthorized` / `Failed.Code.NotAuthorized`.

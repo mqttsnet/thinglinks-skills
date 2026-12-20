@@ -22,7 +22,7 @@
 | dataBody.devices[].deviceId | String | 平台设备标识 deviceIdentification |
 | services[].serviceCode | String | **= 物模型服务码** |
 | services[].data | Object | 属性键值,**键 = 物模型 propertyCode** |
-| services[].eventTime | Long | 采集时间(毫秒) |
+| services[].eventTime | Long | 采集时间,可省略。13 位毫秒(落库时补随机纳秒)或 19 位纳秒;其它位数(如 10 位秒)、≤0 或缺省**不报错,按当前时间入库**(mqs `DeviceDataProcessingServiceImpl` → util `DateUtils.convertOrGenerateNanoseconds`,商业版 1.0.9 / 开源版 1.5.0) |
 | dataSign | String | **字段必须存在**(字符串,可为空串);空串不校验,非空则校验,见下 |
 
 `services` 是数组(一条报文可多服务)。`TopoDeviceDataReportParam`(`com.mqttsnet.thinglinks.protocol.vo.param`)= 该结构的 Java 映射:`devices: List<DeviceS>`,`DeviceS{deviceId, services: List<Services>}`,`Services{serviceCode, data:Object, eventTime:Long}`。
@@ -63,4 +63,4 @@ def dataSign = DigestUtils.sha256Hex(timeStamp + ":" + signKey)   // 已是小�
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-util-pro` 与开源版 `thinglinks/thinglinks-util/`(两版 `thinglinks-protocol-starter` 的 `ProtocolMessageAdapter`、`ProtocolMessageSignatureVerifierUtils` 源码一致)、商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)mqs uplink handler。
+> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-util-pro` 与开源版 `thinglinks/thinglinks-util/`(两版 `thinglinks-protocol-starter` 的 `ProtocolMessageAdapter`、`ProtocolMessageSignatureVerifierUtils` 源码一致)、商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)mqs uplink handler。`eventTime` 一行 2026-12-20 复核 cloud `2faf2f0bb`、util-pro `200b9e1`、开源版 `824e1c78` 的 `DateUtils`。

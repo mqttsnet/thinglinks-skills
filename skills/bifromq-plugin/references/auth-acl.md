@@ -20,6 +20,10 @@ The client is rejected (MQTT 3 `Reject.Code.NotAuthorized`, MQTT 5
   all of these become `Optional.empty()` and the reason "认证服务无响应";
 - `certificationResult` is missing or `false`.
 
+Every cause looks the same on the wire: CONNACK return code 5 on MQTT 3.1.1 and reason code
+`0x87` (135) on MQTT 5, including a made-up `clientId` (observed on the 2026-12-19 dev
+environment, Commercial 1.0.9). Tell them apart in the Link log (`设备认证失败: …`), not on the device.
+
 OkHttp is fail-fast: connect 2 s, read 3 s, write 2 s, call 10 s, no retry on connection
 failure, HTTP/1.1 only.
 

@@ -18,6 +18,22 @@ OTA 任务执行(`processOtaUpgradeTasksJobHandler` 驱动状态机,`BaseOtaUpgr
 
 分组 / 位置的维护见 [device-product-admin.md](device-product-admin.md)。离线设备不会被选中,圈不到设备先查在线状态。
 
+⚠️ **全部设备(0)目前一台也圈不到**(商业版 1.0.9 / 开源版 1.5.0 开发分支):`saveUpgradeTask` 对 `ALL_DEVICES` 不写 `ota_upgrade_targets`,而 `AllDevicesScopeStrategyImpl` 要从目标表读产品标识,读不到返回空。整产品升级改用分组 / 区域,或定向选全部设备。
+
+## 任务节奏与已知缺陷(商业版 1.0.9 / 开源版 1.5.0 开发分支,两版代码相同)
+
+- **推进靠调度**:`processOtaUpgradeTasksJobHandler` cron `0 0/5 * * * ?`。开源版 1.5.0 调度中心基线里它默认停止,不启动任务就一直「待发布」,见 [../system/job-scheduling.md](../system/job-scheduling.md)。
+- **开始时间 ≥ 当前 + 10 分钟只是前端限制**(web `otaUpgradeTasks.data.tsx`),接口不校验;控制台建的任务最快 10–15 分钟后才下发。
+- **目标产品版本**:控制台升级包表单必填,且只列影子策略版本(web `otaUpgrades/Edit.vue`);接口允许为空(为空不切版本)。固件不改物模型时,把当前草稿原样影子发布即可(2026-12-20 开发环境实测)。
+- **版本号查重不带产品**:`validateOtaUpgradesSaveVO` 按 `packageType + version` 查重,另一个产品已有同类型 `1.3.0` 时报「升级版本号已存在」。
+- **版本提前改写**:`handleAndPersistOtaUpgradeRecord` → `updateDeviceInfo` 对任何 `otaCommandResponse`(含进度、失败)都把 `fwVersion` / `swVersion` 写成包版本,只有迁绑才看成功状态;设备失败或回滚后要再 `otaReport` 一次真实版本。
+- **设备报失败后不会自动重发**:命令已 `SENT_SUCCESS` 的记录在后续轮次直接跳过(`isCommandAlreadySentAndNoFurtherProcessNeeded`);`maxRetryCount` 只计本轮平台侧派发异常,`retryIntervalMinutes`、`upgradeRate` 只存不用。重发要在控制台对该记录点「升级」。
+- **重试成功后旧错误还在**:`updateOtaUpgradeRecordsDO` 把回报里的 `errorCode` / `errorMessage` / `failureDetails` 原样赋值,而全局 `update-strategy: NOT_NULL`(Nacos `database.yml`),成功回报不带这三项时库里保留上次失败的值;成功回报里传空字符串才会清掉(2026-12-20 开发环境实测)。
+- **禁用升级包不拦已建任务**:只有北向查可升级版本(`getAvailableUpgradeVersionsByNorthbound`)按启用状态过滤,建任务和调度执行都不看升级包状态,禁用后照常下发(按代码,未实测)。
+- **任务删不掉**:`deleteOtaUpgradeTask` 连续断言状态等于待发布、进行中、已完成三者,任何状态都失败;控制台也没有取消入口。
+- **下载地址**:对象存储返回预签名地址,有效期取 `FileServerProperties` 对应存储的 `expiry`(默认 3600 秒);过期让设备发 `otaPull` 换新地址(实测应答回带 `mid`、给出新地址)。`OtaTaskExecutionHandler` 里的 `expirySeconds=3600` 是 MQTT 消息过期,不是下载地址。
+- **超时**:只有 `deviceUpgradeTimeout`(分钟)到期由平台判失败,记录错误信息「设备升级超时，超时时长: N分钟」;其余成败都按设备回报。
+
 ## OtaModelVersionSwitcher(`ota/service/support`)
 
 `@Component`,注入 `DeviceService` + `OtaUpgradesService`。两种触发口径、三个调用点,都在 `OtaUpgradeTasksServiceImpl`:
@@ -88,4 +104,4 @@ DeviceVersionDistributionVO countDeviceVersionDistribution(String productIdentif
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)link / iot-executor;开源版 `thinglinks`(`feature/202612_v1.5`)link 源码与之相同。类名/包名/行号随版本演进,落地前请核对真实代码 `com.mqttsnet.thinglinks.*`。
+> 📌 **最后核对**:2026-12-20,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode` `2faf2f0bb`)link / iot-executor;开源版 `thinglinks`(`feature/202612_v1.5` `824e1c78`)link 源码与之相同。「任务节奏与已知缺陷」另对照 `thinglinks-web-pro`(同分支 `a5d4937a`)OTA 页面、两版调度中心基线,并与文档站 2026-12-20 开发环境 OTA 实测一致。类名/包名/行号随版本演进,落地前请核对真实代码 `com.mqttsnet.thinglinks.*`。

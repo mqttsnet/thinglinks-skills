@@ -8,7 +8,7 @@
 | --- | --- |
 | `clientId` | **`{雪花}@{tenantId}`**(`SnowflakeIdUtil.nextId()` + `@` + 租户) |
 | `deviceIdentification` | 另一个雪花(topic/payload 里的 `deviceId`) |
-| `username` / `password` | **新增时调用方自填**(`DeviceSaveVO` 必填),原样存库;鉴权时明文 equals,**不是自动生成的 token**。网关经 `topo/add` 新增的子设备:`deviceIdentification` = 上报的 `nodeId`,账号密码复制父网关 |
+| `username` / `password` | **新增时调用方自填**(`DeviceSaveVO` 必填),原样存库;鉴权时明文 equals,**不是自动生成的 token**。网关经 `topo/add` 新增的子设备:除 `id` 外整行复制父网关(产品、绑定版本、账号密码、签名 / 加密密钥、描述、位置都相同,`conversionDeviceBySaveSubDevice`),`deviceIdentification` = 上报的 `nodeId`,`clientId` 新生成;子设备要用自己的产品 / 物模型,只能在控制台建子设备并选所属网关 |
 | `authMode` | 0=账号密码 / 1=SSL(SSL 也要先过账号密码,再验 CA,见下文⑤) |
 | `signKey`/`encryptKey`/`encryptVector`/`encryptMethod` | 信封加解密用;模拟测试设 `encryptMethod=0`(明文)免 SM4/AES |
 
@@ -47,6 +47,13 @@
 | 不匹配 | DefaultHandler(可配 `topicPattern=#` 的规则脚本兜底) |
 
 > ⚠️ 载荷里的设备标识由设备自己填写,开发分支上 `topo/{update,delete,query}` 与四个 OTA 上行只按它处理,同租户任一已认证设备都能删改、查询别的设备或替它上报 OTA。待合入的商业版 `hotfix/2026.12-cloud-ownership-audit`、开源版 `fix/cloud-ownership-audit` 起:MQTT 入口只处理上报设备自身及挂在它下面的同租户子设备(`nodeType=SUBDEVICE` 且 `gatewayId` 指向上报设备;`topo/update`、`topo/delete` 不含自身,`topo/query` 含自身),其余条目按「设备不存在」返回;`topo/add` 在上报设备不是网关时整批失败、`data` 为空,`nodeId` 同时与设备标识和 clientId 查重。网关号取 topic,不取载荷;北向接口行为不变。
+
+**子设备在线状态与标识**(商业版 1.0.9 / 开源版 1.5.0 开发分支,代码相同;2026-12-20 开发环境网关模拟器实测一致):
+
+- 网关断线时 `updateDeviceConnectionStatusByEvent` 把它名下子设备一起置离线;网关重新上线**不会**恢复子设备,要由网关发 `topo/update`。子设备离线期间,网关代报的 `/datas` 照常入库。
+- `topo/add` 应答顶层 `statusCode` 只表示上报方是不是网关,每个子设备成没成看 `data[].statusCode`。开发分支上非网关设备的请求顶层失败,子设备照样建出来(修复见上方 ownership 分支)。
+- `nodeId` 不校验字符。含 `-` 时注册成功,但时序子表名过不了 `TdsSqlGuard` 标识符校验(`^[A-Za-z_][A-Za-z0-9_]{0,191}$`),该设备所在的整条 `/datas` 批量写失败进 DLT,同一报文里网关自己的数据也一起丢。标识只用字母、数字、下划线。
+- `device` 表的 `device_identification` / `client_id` 唯一索引不含 `deleted`,逻辑删除过的标识不能再注册(控制台建设备同理)。
 
 > `model/query` 挂在 `model/` 而不是 `topo/` 下是有理由的:`topo/` 那一族是拓扑、密钥、时间同步、OTA
 > (functionType 1/2/4/5),而 functionType 3「物模型通信」(`datas` / `command` / `commandResponse`)
@@ -87,4 +94,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)link / mqs / broker、`bifromq-plugin-pro`(`feature/2026.12-feature-syncCode`,待合入分支 `hotfix/2026.12-bifromq-auth-disted`)认证插件与打包配置、`thinglinks-util-pro` 协议工具,与开源版 `thinglinks`(`feature/202612_v1.5`);两版 link / mqs / broker 代码一致,差异只有服务端口的内部签名。
+> 📌 **最后核对**:2026-12-20(子设备在线状态与标识一节对照 `2faf2f0bb` / 开源版 `824e1c78` 的 link `DeviceServiceImpl`、tds `TdsSqlGuard`、`thinglinks_base.sql`),其余 2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)link / mqs / broker、`bifromq-plugin-pro`(`feature/2026.12-feature-syncCode`,待合入分支 `hotfix/2026.12-bifromq-auth-disted`)认证插件与打包配置、`thinglinks-util-pro` 协议工具,与开源版 `thinglinks`(`feature/202612_v1.5`);两版 link / mqs / broker 代码一致,差异只有服务端口的内部签名。
