@@ -32,11 +32,11 @@ rule ─┬ CID_THINGLINKS_DEVICE_EVENT_BRIDGE        → 数据桥接(BridgeDev
 - **设计上是纯 TTL 一致**,规则增删改不主动失效任何缓存(`RuleTriggerCacheKeys`);但索引桶的 TTL 会被读取续期,实际到不了期:
   - 哪些规则是候选:Redis 索引桶 `INDEX_BUCKET_TTL` = **5 分钟** + 进程内缓存 `thinglinks.rule.trigger.index-local-cache-seconds`(`RuleTriggerProperties`,默认 30 秒,置 0 只走 Redis,可热改);
   - 规则内容:Redis 详情 `DETAILS_TTL` = 60 秒 + 编译产物 L1 `RuleServiceImpl.COMPILED_RULE_CACHE_TTL_MS` = 10 秒。
-  - ⚠️ **已知缺陷(商业版 1.0.9 / 开源版 1.5.0 开发分支)**:`readBucketFromRedis` 每次读桶后都无条件 `cachePlusOps.expire(bucketKey)`,而查库的 loader 只在 key 不存在时执行(空结论也写 `__empty__` 占位)。桶内容因此停在第一次读到时的样子,直到**连续 5 分钟没人读这个桶**。
+  - ⚠️ **已知缺陷(商业版 1.0.8 与 1.0.9;开源版已发布的 1.4.0 与 1.5.0 开发分支)**:`readBucketFromRedis` 每次读桶后都无条件 `cachePlusOps.expire(bucketKey)`,而查库的 loader 只在 key 不存在时执行(空结论也写 `__empty__` 占位)。桶内容因此停在第一次读到时的样子,直到**连续 5 分钟没人读这个桶**。
     - 不生效:设备上报间隔小于 5 分钟时,新建 / 新启用的规则、改触发产品 / 设备 / 属性、给已有规则的设备再加规则。条件选「全部设备」时用产品桶,该产品任一设备在报都会续期;设备动作触发是同一套桶。
     - 会生效:绑定的设备(「全部设备」时为该产品所有设备)停报 5 分钟以上再恢复、设备此前没上报过、上报间隔本来就大于 5 分钟。2026-12-20 商业版开发环境实测:30 秒一报的设备持续越限 15 分钟不触发,停报到桶过期后第一条上报即触发。
     - 不想停报就删该产品的 `rule_trigger_index:bucket:*` 桶(product / device / property / cross 都删),再等进程内缓存过期(30 秒)。桶在 Redis 里,重启 rule 没用。
-    - 待合入的修复:商业版 `hotfix/2026.12-rule-trigger-ttl`,cloud `84ae0b69c`(桶只在回源后设 TTL)与 util `f4bbb54`(`incr` 不再续期,冷却与防抖窗口按时结束),**两个要一起发**:只更新 cloud 时新规则能生效,冷却和防抖窗口仍会顺延。修复后新规则也不是立即生效,最长约 5.5 分钟(桶 5 分钟 + 进程内缓存 30 秒)。2026-12-20 商业版开发环境用这一组实测:设备 30 秒一报、不停报,新规则启用 4 分 17 秒后首次触发,60 秒冷却下连续 5 次都隔 60 秒执行;防抖窗口没有单独实测。开源版还没有对应分支。
+    - 待合入的修复:桶只在回源后设 TTL;util 的 `incr` 不再续期,冷却与防抖窗口按时结束。商业版是 `hotfix/2026.12-rule-trigger-ttl`,cloud `84ae0b69c` 与 util `f4bbb54` **两个要一起发**(只更新 cloud 时冷却和防抖窗口仍会顺延);开源版是 `fix/rule-trigger-ttl`(`934c2306`、`c8b22ca1`),基于 1.5.0 开发分支,两处主代码与商业版相同。1.4.x 没有修复分支,按上面的办法处理。修复后新规则也不是立即生效,最长约 5.5 分钟(桶 5 分钟 + 进程内缓存 30 秒)。2026-12-20 商业版开发环境用这一组实测:设备 30 秒一报、不停报,新规则启用 4 分 17 秒后首次触发,60 秒冷却下连续 5 次都隔 60 秒执行;防抖窗口没有单独实测,开源版只跑过单元测试。
   - 已在桶里的规则改阈值、动作或停用再启用约 70 秒生效(详情 60 秒 + L1 10 秒);定时触发不走索引。
 - `conditionScheme` 一律经 `RuleConditionSchemeParser` 解析(直接 `JSON.parseArray` 会把坏 scheme 解析成空壳条件,不报错也不触发)。`"all"` 是字面量,不展开成设备清单。
 
@@ -69,7 +69,7 @@ rule ─┬ CID_THINGLINKS_DEVICE_EVENT_BRIDGE        → 数据桥接(BridgeDev
 
 新规则不生效见上「触发索引」。标「实测」的在 2026-12-20 商业版开发环境跑过,其余只有代码依据:
 
-- **冷却不断顺延**(实测):`BaseRedis.incr` 每次都重设 TTL。`LEVEL` 模式下上报间隔小于冷却时间时,异常持续多久都只执行第一次,不会按冷却间隔重复提醒(实测冷却 60 秒、连续越限 4 分 20 秒,全程被压住)。
+- **冷却不断顺延**(实测;开源版 1.4.0 依赖的 util 1.0.8.3 同样如此):`BaseRedis.incr` 每次都重设 TTL。`LEVEL` 模式下上报间隔小于冷却时间时,异常持续多久都只执行第一次,不会按冷却间隔重复提醒(实测冷却 60 秒、连续越限 4 分 20 秒,全程被压住)。
 - **条件组之间的「或」不起作用**:组与组恒为「与」;界面上第 N 组前面的连接符存进第 N 组的 `logicalOperator`,决定的是**该组内部**用与还是或;组内条件之间的连接符后端不读。要表达「或」就建两条规则。
 - **「介于 / 不介于」不能用**:界面只给一个参数值,`compareBetween` 要两个,介于恒不成立、不介于恒成立。区间用「大于等于」加「小于等于」两个条件。
 - **int 属性的阈值必须是整数**:`28.5` 能保存,比较时转 Long 失败退回字符串,等于和大小比较恒不成立(日志 `Data type conversion failed for value`、`Error during comparison`)。decimal 不受影响。
@@ -110,4 +110,4 @@ rule ─┬ CID_THINGLINKS_DEVICE_EVENT_BRIDGE        → 数据桥接(BridgeDev
 
 ---
 
-> 📌 **最后核对**:2026-12-20,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode` `2faf2f0bb`)与开源版 `thinglinks`(`feature/202612_v1.5` `824e1c78`)rule / mqs / link 命令代码一致(rule 只差插件安装 `PluginInfoServiceImpl`);util 对照 `thinglinks-util-pro` `200b9e1` 的 cache / condition / tds starter,前端对照 `thinglinks-web-pro` `a5d4937a`。实测来自文档站 2026-12-20 商业版开发环境。`RuleTriggerEventConsumer` 类注释与 README 写「PUBLISH + RAW 跳过」,实际代码把它路由到设备动作触发,以代码为准。
+> 📌 **最后核对**:2026-12-20,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode` `2faf2f0bb`)与开源版 `thinglinks`(`feature/202612_v1.5` `824e1c78`)rule / mqs / link 命令代码一致(rule 只差插件安装 `PluginInfoServiceImpl`);util 对照 `thinglinks-util-pro` `200b9e1` 的 cache / condition / tds starter,前端对照 `thinglinks-web-pro` `a5d4937a`。触发索引与计数 TTL 另对照开源版 `v1.4.0`、商业版 cloud 与 util 的 `1.0.8`。实测来自文档站 2026-12-20 商业版开发环境。`RuleTriggerEventConsumer` 类注释与 README 写「PUBLISH + RAW 跳过」,实际代码把它路由到设备动作触发,以代码为准。
