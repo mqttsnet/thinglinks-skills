@@ -100,6 +100,7 @@ Edge 已有专属 skill，其余上述工程按各仓 README 与代码行事，�
 | cloud 两版 | `hotfix/2026.12-cloud-security-batch` / `fix/cloud-security-batch` | 下线规则插件安全扫描(原实现可命令注入);`/datas` 只接受上报设备自身及其子设备的条目;`getKeys` 校验 ISV 归属、不再返回平台私钥 |
 | cloud 两版 | `hotfix/2026.12-cloud-ownership-audit` / `fix/cloud-ownership-audit`(叠在上一行之上) | ISV 自助修改、提交审核与运营端改删校验归属;`topo/{add,update,delete,query}` 与 OTA 上行只认上报设备自身及其子设备;数据脚本调整「应用申请」页的接口登记;开源版同分支还含 web「设置秘钥」弹窗改动。部署顺序:sop-admin 先于数据脚本,mqs 不晚于 link |
 | 商业版 web | `hotfix/2026.12-sop-isv-keys-ui` | 「设置秘钥」弹窗不再展示平台私钥输入框 |
+| 商业版 cloud + util | `hotfix/2026.12-rule-trigger-ttl`(两仓同名,要一起发) | 联动触发索引桶命中时不再续期,新规则对持续上报的设备也能生效;util `incr` 不再每次重设 TTL,冷却与防抖窗口按时结束。开源版没有对应分支 |
 | cloud 两版 | `hotfix/2026.12-command-response-attribution` / `fix/command-response-attribution` | 网关替子设备发的命令回执记到子设备名下(只认挂在该网关下、同租户的子设备) |
 | Edge | `fix/cloud-command-reject-trace` | 入库前被拒绝的云端命令写 `command-rejected` 审计并回失败回执 |
 
