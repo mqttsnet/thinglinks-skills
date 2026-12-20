@@ -4,11 +4,12 @@ Thanks for helping improve the ThingLinks agent skills! This repo packages **on-
 
 ## Ground rules
 
-1. **One skill = one repository.** Skill names map 1:1 to the platform's repos (`thinglinks-cloud`, `thinglinks-util`, `thinglinks-web`, `bifromq-plugin`) — no `-dev` suffix.
+1. **One skill = one repository.** Skill names map 1:1 to the platform's repos (`thinglinks-cloud`, `thinglinks-util`, `thinglinks-web`, `bifromq-plugin`, `thinglinks-ai`, `thinglinks-edge`; `thinglinks-workspace` maps them all) — no `-dev` suffix.
 2. **Base everything on real code.** Don't write from memory or training data. Read `com.mqttsnet.thinglinks.*` / `com.mqttsnet.basic.*` (or the Vue source) and cite the class/file. For volatile field names, signatures and line numbers, prefer _"verify against `com.mqttsnet.thinglinks.*`"_ over hardcoding — and keep the `📌 最后核对` footer date current when you re-verify.
-3. **Progressive disclosure.** `SKILL.md` is a lean index (architecture overview + anti-hallucination guardrails + References Index). Put detail in a focused `references/<subtopic>.md` and link it from the index. Don't bloat `SKILL.md`.
-4. **The `description:` frontmatter is the trigger.** Keep it rich and scenario-specific (class names + domain terms like 规则脚本 / 设备上行下行 / 物模型) — it decides when the skill auto-loads.
-5. **Assets are copy-paste starters.** Add runnable skeletons under `assets/` only where they save real time.
+3. **Say which edition and version you checked.** Name the two editions 开源版 / 商业版 (Open Source / Commercial). Since Open Source 1.5.0 they share almost all code, so a statement like "the Open Source edition uses X" must be checked against current code, and scoped to a version (for example "Open Source 1.4.x") when it only holds for older releases. Fixes are synced in batches; if one edition has a change the other doesn't yet, say so instead of assuming.
+4. **Progressive disclosure.** `SKILL.md` is a lean index (architecture overview + anti-hallucination guardrails + References Index). Put detail in a focused `references/<subtopic>.md` and link it from the index. Don't bloat `SKILL.md`.
+5. **The `description:` frontmatter is the trigger.** Keep it rich and scenario-specific (class names + domain terms like 规则脚本 / 设备上行下行 / 物模型) — it decides when the skill auto-loads.
+6. **Assets are copy-paste starters.** Add runnable skeletons under `assets/` only where they save real time.
 
 ## Skill anatomy
 

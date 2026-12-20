@@ -2,10 +2,14 @@
 
 1. 在 `ai/tool/<域>/<对象>/` 写能力类,返回**显式构造**的对象,不透传下游实体或 VO
 2. 在**所属能力域的 `ToolGroup`** 里加一条 `ToolDefinition`(设备类进 `IotDeviceToolGroup`,
-   以此类推);同步更新 `ToolInstructions`,填 `readOnly` 与 `outputSchema`。
-   **不要碰 `McpServerConfiguration` 或 `McpToolAdapter`** —— 装配层与协议适配层都不认识具体工具
+   以此类推);同步更新 `ToolInstructions`,填 `readOnly`、`outputSchema` 与 **`scope`**。
+   `scope` 必填:取 `McpScope` 里的码,按**敏感度**选(只读调用者本人 → `platform:self`;
+   会横向读到他人 → 单独成档),只有接入自检这类工具才用 `McpScope.UNRESTRICTED`。
+   漏填或填了不认识的码,`ToolDefinition` 构造期直接抛。
+   **不要碰 `McpServerConfiguration`、`McpToolAdapter` 或 `McpScopedTransport`** —— 装配层与协议适配层都不认识具体工具
 3. 补单元测试
-4. 重启后 curl 验 `tools/list` 与 `tools/call`
+4. 重启后 curl 验 `tools/list` 与 `tools/call` —— **经网关**(`/ai/mcp`)、用「全部能力」作用域的凭证;
+   再用一把**没勾该域**的凭证确认它不在清单里、硬调返回作用域拒绝
 5. 挂真实客户端复验
 
 ## 第 4 步必须做的两件事
@@ -30,9 +34,15 @@ mock 掉 Facade 的单测跨不到序列化那一层。
   `ToolGroupScanningTest` 守着
 - **加进 `ToolCatalogTest` 的分组清单** —— 不加,
   那边的只读注解、描述长度、服务器说明一致性几条断言就照不到新组的工具
+- **要不要新开一个作用域码** —— 新域的敏感度与已有码都不同时,在 `McpScope` 里加码、
+  同时进 `KNOWN` 与 `LABELS`(控制台选项由服务端 `/scopes` 下发,前端补 i18n 即可;
+  缺翻译时回落服务端名字)。`ToolScopeTest` 钉着码集合、`McpScopeContractTest` 守着选项同源。
+  **码是外部契约**:签发出去就存在用户的凭证里,不能改名、不能拿退役的码表达新含义,
+  要改就写迁移把存量凭证一起改
 
 ## 新增工具后要同步的地方
 
-- `ToolInstructions`(测试会红,忘不了)
+- `ToolInstructions`(测试会红,忘不了)。条目必须是「- 工具名 」开头的一行加缩进续行 ——
+  `forTools` 按这个格式按作用域裁剪,格式不对时被裁掉的工具会留下没有主语的续行
 - skill 的 `orchestration/domains/<域>.md`:这个工具在什么问题下被选中、和谁是一对
 - 若它让某条排查流程成为可能,补 `workflows/`,并在该篇 `requires` 里声明工具名

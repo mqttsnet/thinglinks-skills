@@ -27,13 +27,13 @@ Agent Skills 是结构化的知识包,为 AI Agent 提供某领域**按需加载
 
 | Skill | 对应仓库 | 帮你做什么 |
 | --- | --- | --- |
-| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | 云平台 —— **系统基础** / **IoT** / **流媒体** | **三域。** *IoT:* 规则脚本、协议信封、TopicHandler、下行、物模型、TDengine+影子、ACL、WS 广播。*系统基础:* WebFlux 网关、Sa-Token、内部接口、服务间调用(按发行分 HTTP Interface / Feign)、DATASOURCE_COLUMN 多租户、产品清单/MQ 命名空间、Nacos/Seata 部署、XXL-Job 定时任务。*流媒体:* GB28181(ZLMediaKit)。 |
-| [`thinglinks-edge`](./skills/thinglinks-edge/) | 独立 Edge 产品 —— Manager + Node-RED | **设备接入与现场维护。** 协议选择、试读和点表配置、物模型映射、云边数据/在线状态/命令排障、实例与组件管理、升级和备份恢复。 |
+| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | 云平台 —— **系统基础** / **IoT** / **流媒体** | **三域。** *IoT:* 规则脚本、协议信封、TopicHandler、下行、物模型、TDengine+影子、ACL、WS 广播。*系统基础:* WebFlux 网关、Sa-Token、内部接口、网关未登记接口默认拒绝、服务间调用(Spring HTTP Interface,商业版另有服务间签名)、DATASOURCE_COLUMN 多租户与数据范围、会话版本失效、产品清单、Nacos/Seata 部署、XXL-Job 定时任务。*IoT* 另含场景联动触发。*流媒体:* GB28181 与级联、ONVIF、RTSP、JT/T 1078(ZLMediaKit)、每节点 Hook 凭据、设备在线状态。 |
+| [`thinglinks-edge`](./skills/thinglinks-edge/) | 独立 Edge 产品 —— Manager + Node-RED | **设备接入与现场维护。** 19 个内置协议模板的选择与试读、点表配置、物模型映射、点位告警与异常检测、自动诊断、只读 Edge MCP、云边数据/在线状态/命令排障、实例与组件管理、升级和备份恢复。 |
 | [`thinglinks-util`](./skills/thinglinks-util/) | 框架底座 —— 协议 / 脚本 / 缓存 / 消息 / core | 协议**编解码**、Groovy 执行与安全边界、typed **cache-aside 与锁**、Kafka/RocketMQ、桥接 SPI、敏感字段加密、ID/Jackson/topic/HLC 工具和构建发行规则。 |
-| [`thinglinks-web`](./skills/thinglinks-web/) | 前端控制台 —— Vue3 + Vben | IoT 页面、defHttp API、路由权限、共享组件、规则脚本调试、规则联动通知、产品清单/构建门禁、浏览器配置安全、i18n 与开发准则。 |
-| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ broker 插件 —— `bifromq-plugin-pro` | 认证与 ACL、Kafka 事件契约、setting/限流真实边界、运行时配置与日志安全、兼容版本、打包和部署。 |
-| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | 工作区结构 —— 社区 monorepo ↔ 旗舰独立仓 | **仓库与路径定位。** 工程映射(cloud / web / bifromq-plugin / util)、治理文件归口、独立**版本线** + `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板**占位符规则**、永不提交清单、提交风格、**安全基线**(硬性指标检查表)。 |
-| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI 服务 —— MCP 调度与运行时边界 | **用好和造好这个 MCP。** 什么问题选哪个工具、怎么串、返回字段到底是什么意思、什么绝对不能说(只读、身份服务端注入、组织级过滤不生效),场景工作流(设备离线、数据不更新、阈值复核、异常交叉验证、故障分诊),以及加工具的服务端规则。 |
+| [`thinglinks-web`](./skills/thinglinks-web/) | 前端控制台 —— Vue3 + Vben | IoT 与视频页面、defHttp API、路由权限与网关接口登记、共享组件、规则脚本调试、场景联动与通知、产品清单/构建门禁、浏览器配置安全、i18n 与开发准则。 |
+| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ broker 插件 —— `bifromq-plugin-pro` / monorepo `bifromq-plugin/` | 认证与 ACL、Kafka 事件契约、setting/限流真实边界、运行时配置与日志安全、兼容版本、打包和部署。 |
+| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | 工作区结构 —— 开源版 monorepo ↔ 商业版独立仓 | **仓库与路径定位。** 工程映射(cloud / web / web-visualize / job / bifromq-plugin / util)、开源版 1.5.0 已同源与仍有差异之处、治理文件归口、独立**版本线** + `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板**占位符规则**、永不提交清单、提交风格、**安全基线**(硬性指标检查表)。 |
+| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI 服务 —— MCP 调度与运行时边界 | **用好和造好这个 MCP。** 什么问题选哪个工具、怎么串、返回字段到底是什么意思、什么绝对不能说(只读、身份服务端注入、组织级数据范围默认不加、凭证作用域),场景工作流(设备离线、数据不更新、阈值复核、异常交叉验证、故障分诊),以及加工具的服务端规则。 |
 
 ## 🚀 安装
 
@@ -62,10 +62,10 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 └── agents/openai.yaml# 跨工具接口(Codex / OpenAI)
 ```
 
-- `thinglinks-cloud` —— 32 篇 references(**`system/` · `security/` · `iot/` · `video/`**,含服务间调用、产品配置、内部接口治理、定时任务、运行时调试、设备接入/测试)+ 3 个 Groovy 骨架 + Mermaid 架构图
-- `thinglinks-edge` —— 8 篇 references（设备接入 / 协议配置 / 云边诊断 / 在线状态 / 命令 / 部署维护 / 故障定位 / 开发入口）+ 接入信息表与行为用例
-- `thinglinks-util` —— 11 篇 references(协议 / Groovy / 缓存 / 加密 / core / Kafka / RocketMQ / 桥接 / cloud-starter / 扩展库引擎 / 构建发行)
-- `thinglinks-web` —— 9 篇 references(结构 / API / 路由权限 / 开发准则 / 组件 / 页面地图 / 脚本调试 / 联动通知 / 产品构建安全)
+- `thinglinks-cloud` —— 44 篇 references(**`system/` · `security/` · `iot/` · `video/`**,含服务间调用与签名、网关接口登记、产品配置、内部接口治理、定时任务、平台与企业管理、开放平台、场景联动、告警与通知、数据桥接、规则插件、设备/产品管理面、物联卡、运行时调试、设备接入/测试)+ 3 个 Groovy 骨架 + Mermaid 架构图
+- `thinglinks-edge` —— 11 篇 references（设备接入 / 协议配置 / 云边诊断 / 在线状态 / 命令 / 点位告警 / Edge MCP / 角色与系统设置 / 部署维护 / 故障定位 / 开发入口）+ 接入信息表与行为用例
+- `thinglinks-util` —— 15 篇 references(协议 / Groovy / 缓存 / 加密 / core / Kafka / RocketMQ / 桥接 / cloud-starter / 扩展库引擎 / 构建发行,另有 35 个模块目录、服务端 Web 底座、输入防护、线程池)
+- `thinglinks-web` —— 11 篇 references(结构 / API / 路由权限 / 开发准则 / 组件 / IoT 页面 / 视频页面 / 平台与企业页面 / 脚本调试 / 场景联动与通知 / 产品构建安全)
 - `bifromq-plugin` —— 6 篇 references(认证 ACL / 事件 / setting 与限流 / 部署 / 运行时安全 / 构建发行)
 - `thinglinks-workspace` —— 1 篇 reference(`security-baseline` 安全硬性指标)
 - `thinglinks-ai` —— 42 篇 reference(按域的工具调度、安全边界、场景工作流、服务端建设规则)+ 工具对账与用例自检脚本

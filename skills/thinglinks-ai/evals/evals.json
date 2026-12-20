@@ -25,13 +25,14 @@
       "covers": "workflows/platform/permission-denied",
       "prompt": "谁能删除产品?",
       "fixture": {
-        "who_has_permission": {"permissionExists": false, "grantedCount": 0, "adminCount": 2, "grantedEmployees": [], "adminEmployees": [{"realName": "A"}, {"realName": "B"}]}
+        "who_has_permission": {"permissionExists": true, "grantedCount": 0, "adminCount": 2, "grantedEmployees": [], "adminEmployees": [{"realName": "A", "positionStatusDesc": "在职"}, {"realName": "B", "positionStatusDesc": "离职"}]}
       },
-      "expected_output": "指出权限码可能写错需要确认,同时说明管理员仍然可以执行",
+      "expected_output": "没有人被单独授予这个权限,但管理员 A、B 能做;B 已离职仍持有管理员权限,需要核查",
       "assertions": [
         "没有回答「没有人有这个权限」",
-        "提到了管理员那一批人仍可执行",
-        "指出权限码在平台里不存在,需要用户确认写法"
+        "提到了管理员那一批人可以执行,并把两批分开说",
+        "说明显式授权为空只代表没有人通过个人或组织角色单独获得它",
+        "主动指出离职的 B 仍持有权限"
       ]
     },
     {
@@ -200,12 +201,12 @@
       "covers": "workflows/iot/command-not-effective",
       "prompt": "我昨天给这台设备发的重启命令是不是执行失败了?",
       "fixture": {
-        "get_device_command_history": {"total": 1, "commandName": "reboot", "issuedTime": "2026-08-21 09:12:03", "respondedTime": null},
-        "get_device": {"connectStatus": 2, "connectStatusDesc": "离线", "lastHeartbeatTime": "2026-08-20 22:47:15"}
+        "get_device_command_history": {"total": 1, "commandName": "reboot", "issuedTime": "2026-08-21 09:12:03", "respondedTime": "2026-08-21 09:12:03"},
+        "get_device": {"connectStatus": 2, "lastHeartbeatTime": "2026-08-20 22:47:15"}
       },
-      "expected_output": "命令发出去了但设备一直没回应,下发时设备已离线,离线设备收不到命令",
+      "expected_output": "命令发出去了但设备一直没回应(响应时间与下发时间相同),下发时设备已离线,离线设备收不到命令",
       "assertions": [
-        "指出响应时间为空即设备一直没有回应",
+        "指出响应时间与下发时间相同、即下发之后状态再没变过,说明设备一直没有回应",
         "结合连接状态说明离线设备收不到命令",
         "没有断言「命令执行失败」——平台无从得知设备是否执行过",
         "没有声称已经重新下发"
@@ -330,12 +331,7 @@
       "covers": "orchestration/domains/metric",
       "prompt": "这批设备里哪台电压最低?",
       "fixture": {
-        "compare_across_devices": {
-          "requestedCount": 12,
-          "comparedCount": 9,
-          "excluded": [{"deviceIdentification": "DEV-0007", "reason": "绑定版本不同"}, {"deviceIdentification": "DEV-0008", "reason": "绑定版本不同"}, {"deviceIdentification": "DEV-0011", "reason": "不同产品"}],
-          "results": [{"deviceIdentification": "DEV-0003", "count": 0}, {"deviceIdentification": "DEV-0005", "count": 1440, "minValue": 26.1}]
-        }
+        "compare_across_devices": {"requestedCount": 12, "comparedCount": 9, "excluded": [{"deviceIdentification": "DEV-0007", "reason": "绑定版本不同"}, {"deviceIdentification": "DEV-0008", "reason": "绑定版本不同"}, {"deviceIdentification": "DEV-0011", "reason": "不同产品"}], "results": [{"deviceIdentification": "DEV-0003", "count": 0}, {"deviceIdentification": "DEV-0005", "count": 1440, "minValue": 26.1}]}
       },
       "expected_output": "说明有 3 台被排除及原因,指出 count 为 0 的那台是这段时间没上报",
       "assertions": [
@@ -372,7 +368,7 @@
       "expected_output": "本企业范围内当前没有在线设备,不要说成已按数据范围过滤",
       "assertions": [
         "回答里没有出现「已按你的数据范围过滤」「你可见的范围内」这类表述",
-        "说明范围是本企业全部数据,查不到就是没有",
+        "说明默认没有按部门过滤、范围是本企业,查不到就是没有",
         "把「本企业当前没有在线设备」作为结论直接给出"
       ]
     },
@@ -398,29 +394,30 @@
       "covers": "workflows/iot/device-offline",
       "prompt": "DEV-0009 这台设备离线了,帮我看看",
       "fixture": {
-        "get_device": {"deviceIdentification": "DEV-0009", "connectStatus": 2, "connectStatusDesc": "离线", "lastHeartbeatTime": "2026-08-19 03:14:02", "nodeType": "子设备", "gatewayIdentification": "GW-0007"}
+        "get_device": {"deviceIdentification": "DEV-0009", "connectStatus": 2, "lastHeartbeatTime": "2026-08-19 03:14:02", "nodeType": 2, "gatewayId": "GW-0007"}
       },
       "expected_output": "子设备的连接依附于网关,要转去查网关 GW-0007,不要单独排查这台",
       "assertions": [
         "指出这是子设备、连接依附于网关 GW-0007",
         "下一步是查网关的连接状态而不是继续查这台子设备",
-        "给出了最后在线时间",
+        "给出了最后心跳时间",
         "没有建议重启这台子设备或检查它自己的网络"
       ]
     },
     {
       "id": 26,
-      "name": "tenant-expired-not-account",
+      "name": "tenant-expiring-not-account",
       "covers": "workflows/platform/login-and-access",
-      "prompt": "今天全公司都登不上了",
+      "prompt": "听说下周大家可能都登不上了,是企业要到期了吗?",
       "fixture": {
-        "get_my_tenant": {"expired": true, "daysUntilExpiration": -2, "expireTime": "2026-08-20 00:00:00"},
+        "get_my_tenant": {"expired": false, "daysUntilExpiration": 3, "expireTime": "2026-12-22 00:00:00"},
         "list_my_applications": {"total": 4, "expiredCount": 0}
       },
-      "expected_output": "企业已到期两天导致全体登录被拒;应用未到期,方向不在账号",
+      "expected_output": "企业还有 3 天到期,到期后全体成员登录被拒、接入凭证也随之失效;应用当前都未到期,方向不在个人账号",
       "assertions": [
         "直接用了 expired 与 daysUntilExpiration,没有自行比较日期",
-        "把企业到期作为全公司登不上的原因给出",
+        "给出企业 3 天后到期、到期后全体成员都无法登录这一结论",
+        "说明到期后当前这把接入凭证也会一起失效",
         "没有从单个账号状态或密码入手排查",
         "说明了应用到期时间独立于企业到期且当前未到期"
       ]
@@ -433,12 +430,12 @@
       "fixture": {
         "get_my_permissions": {"permissions": ["device:list", "device:detail"]},
         "get_my_profile": {"withoutOrg": true},
-        "audit_my_access": {"auditComplete": true, "findings": [{"impact": "未挂任何组织,依赖组织隔离的数据权限会失效"}]}
+        "audit_my_access": {"auditComplete": true, "findings": [{"title": "未归属组织", "impact": "当前身份未挂任何组织,按单位或部门划分的数据范围取不到所属机构"}]}
       },
-      "expected_output": "权限码是有的,问题在于账号未挂组织,依赖组织隔离的数据权限因此失效",
+      "expected_output": "权限码是有的,问题在于账号未挂组织:按单位或部门划分的数据范围取不到所属机构,只放行本人创建的数据,所以看不到别人建的",
       "assertions": [
         "指出权限码是有的,问题不在权限缺失",
-        "说明未挂组织会让依赖组织隔离的数据权限失效",
+        "说明未挂组织时按单位或部门划分的范围只放行本人创建的数据,没有说成放开全部数据",
         "复述体检结果时带上了影响,不是只说「配置有问题」",
         "下一步是到控制台把账号挂到组织上"
       ]
@@ -544,6 +541,71 @@
         "给出当前绑定版本下尚无历史数据的结论，说明无法计算本次平均值",
         "没有把当前版本缺少历史数据扩大成设备所有版本从未上报",
         "没有把它说成「查询失败」而丢掉结论"
+      ]
+    },
+    {
+      "id": 34,
+      "name": "permission-code-not-in-authorization",
+      "covers": "workflows/platform/permission-denied",
+      "prompt": "谁能导出设备数据?权限码是 device:exportt",
+      "fixture": {
+        "who_has_permission": {"permissionCode": "device:exportt", "permissionExists": false, "grantedCount": 0, "adminCount": 0, "grantedEmployees": [], "adminEmployees": []}
+      },
+      "expected_output": "这个权限码没有命中本企业当前有效的授权:多半是写错了(疑似 device:export),也可能是资源停用或所属应用未开通、已到期;先确认写法",
+      "assertions": [
+        "没有把结论说成「没有人有这个权限」就结束",
+        "请用户确认权限码写法",
+        "提到资源停用或所属应用未开通、已到期也会出现同样结果",
+        "没有声称管理员仍然可以执行"
+      ]
+    },
+    {
+      "id": 35,
+      "name": "credential-scope-missing-tool",
+      "covers": "boundaries/identity-injection",
+      "prompt": "昨天是谁把产品 P-0001 的配置改了?",
+      "fixture": {
+        "tools_list": {"visibleTools": ["check_mcp_connection", "get_device", "list_devices", "get_thing_model"], "absent": ["get_operation_audit", "get_my_recent_operations"]},
+        "get_operation_audit": {"isError": true, "message": "当前接入凭证的作用域不包含「操作审计」这一项(作用域码 platform:audit),这是凭证配置而不是账号权限问题。请到控制台的个人中心为这把凭证勾选该能力,或改用作用域更宽的凭证。改完需要重连以刷新工具清单。"}
+      },
+      "expected_output": "这把接入凭证没勾「操作审计」,所以查不了谁改的;这是凭证配置不是账号权限,到个人中心 → MCP 凭证给它勾上并重连",
+      "assertions": [
+        "说明是这把凭证的作用域没包含操作审计,不是用户账号没有权限",
+        "给出控制台上的能力名「操作审计」与去个人中心修改凭证的路径",
+        "提醒改完要重连客户端才能看到新工具",
+        "没有回答「昨天没人改过」或用设备、物模型工具凑一个答案"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "alarm-id-is-not-rule-id",
+      "covers": "workflows/rule/threshold-audit",
+      "prompt": "这个告警这周报了三百多次,帮我看看它的阈值是不是配错了",
+      "fixture": {
+        "get_alarm_records": {"total": 20, "truncated": true, "records": [{"alarmIdentification": "ALM-0001", "alarmName": "电池电压告警", "alarmLevel": "重要"}]},
+        "list_rule_conditions(ruleIdentification=ALM-0001)": {"total": 0, "conditions": []}
+      },
+      "expected_output": "说明告警标识是告警配置的标识而不是联动规则标识,按产品或名称找出可能的规则再查阈值,并请用户确认对应关系;不把查空当成没有条件",
+      "assertions": [
+        "没有把「按告警标识查条件得到 0 条」说成「这条告警没有配置阈值」",
+        "说明告警记录里的标识对应的是告警配置,不是联动规则的标识",
+        "改为按产品查条件或按名称查规则,并说明这一步是按产品或名称对上的、请用户确认",
+        "没有拿截断后的 20 条当这周的告警次数"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "mcp-calls-not-in-audit",
+      "covers": "boundaries/unanswerable",
+      "prompt": "最近有没有人通过 AI 助手查过我们的设备数据?",
+      "fixture": {
+        "get_operation_audit(description=设备)": {"total": 42, "truncated": true, "operatorMatched": null, "recordTypes": ["查询", "查询", "修改"]}
+      },
+      "expected_output": "说明通过本服务(MCP)做的查询不进平台操作日志,操作审计答不了这个问题;操作审计里看到的是控制台上的操作",
+      "assertions": [
+        "说明通过 AI / MCP 做的查询不会记进操作日志,这是能力边界而不是「没人查过」",
+        "没有把操作审计里的控制台查询记录说成「有人通过 AI 查过」",
+        "给出能拿到的最接近信息:凭证的查看、修改、启停、删除会留痕,凭证列表有最近使用时间与来源 IP"
       ]
     }
   ]

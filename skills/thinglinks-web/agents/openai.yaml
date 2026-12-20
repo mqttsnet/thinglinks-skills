@@ -1,4 +1,4 @@
 interface:
   display_name: "ThingLinks Web (frontend console)"
-  short_description: "Develop ThingLinks Web pages, notifications, product builds, browser configuration, and frontend security"
+  short_description: "Develop ThingLinks Web IoT, video and platform admin pages, API permissions, notifications, product builds, and frontend security"
   default_prompt: "Help me develop or troubleshoot the ThingLinks Web console using its current source contracts"
