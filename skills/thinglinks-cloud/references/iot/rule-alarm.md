@@ -67,7 +67,7 @@
 3. 有记录没消息:rule 日志找 `Skip alarm robot notification` / `Skip site alarm notification` / `Failed to send alarm notification`;再看渠道 `status`、动作 `channelTemplates` 是否把该渠道类型排除了、渠道是否已删除、机器人有没有配 `PHONE` 接收人或 @所有人。
 4. rule 侧调用成功但群里没有:base 侧异步发送,结果不回传。查租户库 `extend_msg`(`template_code` = `DINGTALK_ALARM` 等,`status` WAITING / SUCCESS / FAIL)与 `extend_interface_logging`(`status` 01 初始化 / 02 成功 / 03 失败,`error_msg`);站内信查 `extend_notice`。
 5. 文案里是样例设备名、链接点不开:见上「通知模板与变量」。
-6. 告警刷屏:告警层不去重,给联动条件配 `EDGE` + 冷却;要恢复后自动结单也必须用 `EDGE`。反过来,`LEVEL` + 冷却**不会**在异常持续期间定期重复提醒:冷却每次命中都重新计时(商业版 1.0.9 / 开源版 1.5.0)。
+6. 告警刷屏:告警层不去重,给联动条件配 `EDGE` + 冷却;要恢复后自动结单也必须用 `EDGE`。反过来,`LEVEL` + 冷却**不会**在异常持续期间定期重复提醒:冷却每次命中都重新计时(商业版 1.0.8 与 1.0.9 / 开源版 1.4.0 与 1.5.0 开发分支,修复待合入)。
 
 ---
 
