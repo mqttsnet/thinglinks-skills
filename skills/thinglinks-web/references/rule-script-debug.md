@@ -44,6 +44,8 @@ props：`scriptContent`、`productIdentification`(限定设备选择器)、`topi
 
 4 个 Tab：输入(`IotProductPicker` + `IotDevicePicker` 选设备 + 源 topic + 源报文)/ 输出(状态 + context + logs + 异常)/ 变量检视(`BindingKvTable` 数据驱动)/ 历史(localStorage，按 `historyKey` 隔离，最多 10 条)。执行按钮挂 `v-hasAnyPermission="['rule:groovy:ruleGroovyScript:mockDebug']"`。exposed：`execute()`、`running`、`lastStatus`。
 
+脚本编辑页的「填充模板」来自 `components/iot/ScriptTemplatePicker/templates.ts`。其中注释掉的物模型过滤示例写的是 `modelSvc?.properties*.propertyCode`，取消注释后运行会报错，应为 `modelSvc?.get("properties")*.propertyCode`(原因见 cloud `rule-script.md`；商业版 1.0.9 / 开源版 1.5.0 都未改)。
+
 ## 调试 API(`api/iot/rule/groovy/transformDebug.ts`)
 
 `debugTransform(params)` → `POST /mqs/transform/debug`：
@@ -60,4 +62,4 @@ props：`scriptContent`、`productIdentification`(限定设备选择器)、`topi
 
 ---
 
-> 📌 核对基线：2026-12-19，商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`，1.0.9)；开源版 `thinglinks/thinglinks-web`(`feature/202612_v1.5`)抽查；网关与后端校验对照 `thinglinks-cloud-pro-datasource-column`(同分支)。
+> 📌 核对基线：2026-12-19(「填充模板」一段 2026-12-20 对照 web-pro `a5d4937a`、开源版 `824e1c78`)，商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`，1.0.9)；开源版 `thinglinks/thinglinks-web`(`feature/202612_v1.5`)抽查；网关与后端校验对照 `thinglinks-cloud-pro-datasource-column`(同分支)。

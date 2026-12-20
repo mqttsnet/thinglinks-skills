@@ -36,7 +36,7 @@ handler 里优先 `source.getDeviceCacheVO()`(上行已透传),缺失再 helper;
 - `ProductPropertyParamVO{ propertyCode, propertyName, datatype, enumlist, unit, method(R/RW/RE/RWE), required(0/1), min/max/step/maxlength }`
 - `ProductCommandParamVO{ commandCode, commandName, requests, responses }`
 
-> 脚本里:`productModel?.services?.find{ it.serviceCode == sc }?.properties*.propertyCode`。
+> 脚本里:`productModel?.services?.find{ it.serviceCode == sc }?.get("properties")*.propertyCode`。不要写 `?.properties*.propertyCode`,脚本拿到的是 Map,Groovy 5 下会报错(见 `rule-script.md`)。
 
 ## Redis key / TTL / 失效
 
@@ -56,4 +56,4 @@ ACL 缓存读取用 typed-list helper `hGetOrLoadList`;解析失败(比如旧的
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)link / mqs / public(cache key)与 `thinglinks-util-pro` 的 `CacheKeyBuilder` / `CachePlusUtil`;开源版 `thinglinks`(`feature/202612_v1.5`)对应源码相同。
+> 📌 **最后核对**:2026-12-19(脚本取属性的写法 2026-12-20 修正),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)link / mqs / public(cache key)与 `thinglinks-util-pro` 的 `CacheKeyBuilder` / `CachePlusUtil`;开源版 `thinglinks`(`feature/202612_v1.5`)对应源码相同。

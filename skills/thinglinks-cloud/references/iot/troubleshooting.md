@@ -39,7 +39,7 @@
 | `productModel` 为 null/空 | 版本未解析/服务未发布 | `?.` 容错;确保服务发布 |
 | 脚本不生效也无报错 | 未命中 → 原样透传;或脚本运行期抛错(mqs 不打日志) | 看有无 `[InboundTransform] applied`;无 = 没命中(回三要素)或去 rule 日志找 `execute groovy script error` |
 | 自定义 handler 不生效 | topic 正则不匹配 / 被规则脚本改写了 topic | debug 级 `[DevicePublish] dispatch handler=...`;同 topic 勿同时配脚本+handler |
-| 场景联动不触发 | 见 `scene-linkage.md` 的排查表(桥接开关、触发索引 TTL、五道闸、未命中不落日志);`thinglinks.mqs.bridge.enabled=false` 会让设备事件整体停发 | — |
+| 场景联动不触发 | 新建 / 新启用的规则对**持续上报的设备不生效**(索引桶被读取续期),停报 5 分钟以上或删索引桶;其余见 `scene-linkage.md` 的排查表(桥接开关、五道闸、当前版本限制、未命中不落日志);`thinglinks.mqs.bridge.enabled=false` 会让设备事件整体停发 | — |
 
 ## 排查顺序(真机)
 
@@ -54,4 +54,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-19(「非法的 TDengine 标识符」一行 2026-12-20 对照 `2faf2f0bb` / `824e1c78`,与文档站开发环境 mqs 日志一致),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与开源版 `thinglinks`(`feature/202612_v1.5`);日志锚点取自 `InboundScriptTransformer`、`DeviceDatasHandler`、`DevicePublishProcessor`、`DeviceDataProcessingServiceImpl`、link `DeviceServiceImpl`、rule `RuleOpenInnerController`、broker `DeviceOpenAccessProtocolWebSocketHandler`;信封校验对照 util `ProtocolMessageSignatureVerifierUtils`。
+> 📌 **最后核对**:2026-12-19(「非法的 TDengine 标识符」「场景联动不触发」两行 2026-12-20 对照 `2faf2f0bb` / `824e1c78`,与文档站开发环境 mqs 日志一致),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与开源版 `thinglinks`(`feature/202612_v1.5`);日志锚点取自 `InboundScriptTransformer`、`DeviceDatasHandler`、`DevicePublishProcessor`、`DeviceDataProcessingServiceImpl`、link `DeviceServiceImpl`、rule `RuleOpenInnerController`、broker `DeviceOpenAccessProtocolWebSocketHandler`;信封校验对照 util `ProtocolMessageSignatureVerifierUtils`。

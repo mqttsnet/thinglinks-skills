@@ -113,7 +113,7 @@ ThingLinks 云端是多模块平台,技术栈 **Spring Cloud(WebFlux 网关 + Sa
 | [iot/uplink-pipeline.md](references/iot/uplink-pipeline.md) | bus 管道全链路(consumer→dispatcher→stage→processor→handler) | 看懂/改上行链路 |
 | [iot/downlink-command.md](references/iot/downlink-command.md) | 下行两层(业务构造 + `DeviceDownlinkFacade` 协议派发)、**子设备命令经父网关**(业务目标 / 接收方分离)、buildResponse、单次序列化、OTA | 写设备下行命令 |
 | [iot/ws-downlink-broadcast.md](references/iot/ws-downlink-broadcast.md) | WS 下行:Redis 节点注册表 + 每节点一条 Stream 定向投递(`WsDeviceClusterHolder`)、会话 TTL / 心跳、越权门 `WsTopicOwnership`、网关接入路径 | 改 WS 下行/多节点会话/WS 设备接不上 |
-| [iot/scene-linkage.md](references/iot/scene-linkage.md) | 场景联动:设备事件 → `RuleTriggerEventConsumer`、触发索引与缓存(改规则最长约 5.5 分钟生效)、条件类型、五道闸(防抖/持续时长/边沿/冷却/生效窗口)、动作(COMMAND/ALERT)、执行日志、清理任务、"规则不触发"排查 | 改/排查联动规则、告警触发、执行日志 |
+| [iot/scene-linkage.md](references/iot/scene-linkage.md) | 场景联动:设备事件 → `RuleTriggerEventConsumer`、触发索引与缓存(**新规则对持续上报的设备不生效**的已知缺陷)、条件类型、五道闸(防抖/持续时长/边沿/冷却/生效窗口)、动作(COMMAND/ALERT)、执行日志、清理任务、"规则不触发"排查 | 改/排查联动规则、告警触发、执行日志 |
 | [iot/rule-alarm.md](references/iot/rule-alarm.md) | 告警与通知后端:告警规则 / 渠道(钉钉·企业微信·飞书·站内信)配置校验、ALERT 动作→告警记录→通知发送、模板变量与预览、记录处理与 EDGE 自动结单、"告警没收到"排查 | 配告警渠道 / 模板、告警有记录没消息、告警刷屏或不结单 |
 | [iot/data-bridge.md](references/iot/data-bridge.md) | 数据桥接 / 规则集成:与 util databridge SPI 的分工、数据源 / 桥接规则 / 订阅源三表与启停约束、出站(mqs 开关、匹配、限流 / 重试 / 死信、Groovy 转换)、入站(tenantId 映射、HTTP 入站验签)、执行轨迹与重放、清理任务 | 配置或排查数据桥接、第三方收不到数据、订阅源 / HTTP 入站不生效 |
 | [iot/rule-plugin.md](references/iot/rule-plugin.md) | 规则插件:open-exp 插件包(不是 pf4j)、插件 / 实例 / 映射 / 心跳四表、安装请求发往实例 `/inner/ruleOpen/installPlugin`、商业版只给 Nacos 注册的规则实例签名 | 安装插件失败(403)、插件实例登记、改插件管理 |
@@ -183,6 +183,7 @@ ThingLinks 云端是多模块平台,技术栈 **Spring Cloud(WebFlux 网关 + Sa
 - `thinglinks.mqs.bridge.enabled=false` 会同时停掉 RAW / THING_MODEL 设备事件,场景联动跟着停。
 - 上行失败记录直接投 `<topic>.DLT` 后照常提交位点,不是"不 ACK 重试"。
 - 告警层不去重,只有 EDGE 触发模式会自动结单。
+- 联动新规则对持续上报的设备不生效(停报 5 分钟以上或删索引桶);条件组之间的「或」、「介于」、「持续 N 秒」当前都不起作用,见 `iot/scene-linkage.md`「当前版本限制」。
 - 脚本在线调试默认关闭(`THINGLINKS_SCRIPT_DEBUG_ENABLED=false`),调试与保存/编辑/复制都要求受信运营企业(`mockDebug` 是权限码,不是接口;调试接口是 `/mqs/transform/debug` 与 `/rule/groovyScript/runDirectCompile`),见 `system/auth.md`。
 - 商业版测试、BifroMQ 认证回调、ZLM hook 一律经网关;直连服务端口会 403。
 - 数值属性(int / decimal)的 `min` / `max` 必填。

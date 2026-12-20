@@ -11,6 +11,8 @@
 | Set / ZSet 等 Redis 结构 | 支持 | 多个方法未实现，可能返回 `null`/空值 |
 | 锁 | Redis `SET NX` + 固定 TTL | 本地 `ReentrantLock` |
 
+**计数器的 TTL 会顺延**(Redis 后端，商业版 1.0.9 / 开源版 1.5.0，2026-12-20 核对 `BaseRedis`)：`incr` / `incrBy` 传 `CacheKey` 时每次调用都按该 key 的 TTL 重新 `expire`。拿它做「N 秒内最多一次」或固定窗口计数，只要调用间隔小于 N 就永不过期(场景联动的冷却与防抖就受此影响)。`hGetAll(key, loader)` 相反：回源写入不设 TTL，要自己补，且只应在真正回源后补。
+
 不要把后端切换理解为完整语义兼容。依赖 Pub/Sub、Redis 数据结构或跨节点互斥时必须使用 Redis。
 
 ## Typed cache-aside

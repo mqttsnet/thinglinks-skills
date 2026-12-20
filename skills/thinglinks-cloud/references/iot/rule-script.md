@@ -1,6 +1,6 @@
 # 规则脚本(设备上行前置转换 · Groovy)
 
-把**厂商任意私有报文**翻译成**平台标准 ThingLinks 信封**,再交平台标准链路入库/展示。脚本类型 = 设备上行前置转换;语言 = Groovy(JVM)。
+把**厂商任意私有报文**翻译成**平台标准 ThingLinks 信封**,再交平台标准链路入库/展示。脚本类型 = 设备上行前置转换;语言 = Groovy(JVM)。它不处理下行,也不能当场景联动的条件或动作。
 
 ## 输出契约(最重要)
 
@@ -24,11 +24,13 @@ return [topic: "<平台标准主题>", payload: "<信封 JSON 字符串>"]
 | `clientId` | String | 客户端 ID |
 | `device` | 对象 | 设备档案 `ScriptDeviceContextDTO`:`device.deviceIdentification` / `clientId` / `userName` / `authMode` / `signKey` / `encryptKey` / `encryptVector` / `encryptMethod`(0/1/2) / `fwVersion` / `swVersion` / `nodeType` / `gatewayId` / `deviceTags` / `boundProductVersionNo` 等(**不含 password**);设备缓存取不到时为 `null` |
 | `product` | 对象 | 产品档案 `ScriptProductContextDTO`:`product.protocolType` / `dataFormat` / `productType` / `activeVersionNo` |
-| `productModel` | 对象 | 设备绑定版本的物模型(`ProductModelCacheVO`):`productModel.services[].properties[].propertyCode` / `datatype`;解析不到为 `null` |
+| `productModel` | 对象 | 设备绑定版本的物模型(`ProductModelCacheVO`):`services[]` 下 `properties[]` 的 `propertyCode` / `datatype`;解析不到为 `null`。**取属性列表写 `svc?.get("properties")`**,见下 |
 | `config` | 对象 | 扩展参数(extend_params)解析结果:`config.XXX` |
 | `log` | 对象 | `ScriptLogCollector`:`log.info/warn/debug/error/log("...")`。写进 **rule 服务**的 logger `groovy.script`,同时回显调试台「执行日志」(每次执行上限 200 行,超出截断) |
 
 对象类一律安全导航 `?.`。
+
+> ⚠️ 绑定变量在 rule 侧由 JSON 还原,`device` / `product` / `productModel` / `config` 及其内层都是 fastjson2 `JSONObject`(Map),不是 Java Bean。Groovy 5.0.6 下 Map 的 `.properties` 和 `['properties']` 取到的是对象自身的属性表,`svc.properties*.propertyCode` 报 `MissingPropertyException`,要写 `svc?.get("properties")*.propertyCode`。控制台「填充模板」里注释掉的示例(web `ScriptTemplatePicker/templates.ts`)也是错误写法。(商业版 1.0.9 / 开源版 1.5.0;2026-12-20 用 groovy 5.0.6 + fastjson2 2.0.64 验证)
 
 ## 执行位置与沙箱(两版不同)
 
@@ -95,7 +97,7 @@ def clean = { Map m -> m.findAll { k, v -> v != null } }
 - 「该产品该版本没有脚本」会在 mqs 本地缓存 **30 秒**:给原本没脚本的组合新发布脚本,最多等 30 秒才生效(每个 mqs 实例各自计时)。
 - 脚本执行失败或抛异常一律降级为原样透传(`[InboundTransform] failed (passthrough)` / `script exec non-success`),不阻断上行。具体原因看 rule 服务日志:编译失败 / 沙箱拒绝打 `Failed to execute script content`(mqs 对应 `script exec non-success`);运行期异常 / 超时打 `execute groovy script error`,这时 rule 仍返回成功、上下文为空,**mqs 不打任何日志直接透传**。调试台在结果的 `errorMessage` 里给出原因。
 - 执行统计:rule 按「脚本类型:渠道:产品:主题模式」在 Redis 计 total / success / fail(**不分版本**),控制台看 `GET /groovyScript/execStat/{id}`。
-> 命中标志:mqs 日志 `[InboundTransform] applied ... -> /v1/devices/.../datas`。
+> 命中标志:mqs 日志 `[InboundTransform] applied ... -> /v1/devices/.../datas`。没命中时转换环节**没有任何提示**,私有 topic 只会在后面留下 mqs warn `[DefaultHandler] 未匹配到 topic 处理器,报文未落库`(2026-12-20 商业版开发环境实测)。
 
 ## 保存与在线调试的权限(两版一致)
 
@@ -122,4 +124,4 @@ def clean = { Map m -> m.findAll { k, v -> v != null } }
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,含 `42639e740` 脚本发布 / 调试权限)与开源版 `thinglinks`(`feature/202612_v1.5`)mqs / rule / oauth-api / broker 代码一致;脚本沙箱对照 `thinglinks-util-pro`(`feature/2026.12-feature-syncCode`)`ScriptSecurityCustomizer` 与开源版 `thinglinks-util/` 旧黑名单实现。
+> 📌 **最后核对**:2026-12-20(绑定变量类型、命中与未命中日志、发布 / 调试权限默认值对照 `2faf2f0bb` / 开源版 `824e1c78`),其余 2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`,含 `42639e740` 脚本发布 / 调试权限)与开源版 `thinglinks`(`feature/202612_v1.5`)mqs / rule / oauth-api / broker 代码一致;脚本沙箱对照 `thinglinks-util-pro`(`feature/2026.12-feature-syncCode`)`ScriptSecurityCustomizer` 与开源版 `thinglinks-util/` 旧黑名单实现。

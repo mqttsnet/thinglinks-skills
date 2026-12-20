@@ -11,10 +11,18 @@
 
 | 配置 | 前端位置 | 存储字段 | 语义 |
 | --- | --- | --- | --- |
-| 持续时长 | `components/condition/conditionSelect.vue`(属性条件组，每组一个 0–86400 秒输入框) | 条件组 `durationSeconds`(后端 `DevicePropertiesConditionGroupDTO`) | 本组条件整体成立并持续这么久才算成立；空或 0 表示不要求持续。按时间判定，与防抖「窗口内 N 次」无关 |
+| 持续时长 | `components/condition/conditionSelect.vue`(属性条件组，每组一个 0–86400 秒输入框) | 条件组 `durationSeconds`(后端 `DevicePropertiesConditionGroupDTO`) | 本组条件整体成立并持续这么久才算成立；空或 0 表示不要求持续。按时间判定，与防抖「窗口内 N 次」无关。⚠️ **目前保存不上**：`save.vue` 的 `handleSaveRuleConditionAction` 组装条件组时没带这个字段 |
 | 触发模式 | `components/condition/debounceSetting.vue`(`v-model:triggerMode`) | `antiShakeScheme.triggerMode`(后端 `AntiShakeSchemePolicyDTO`) | `LEVEL` 持续触发：条件成立就执行，仍受冷却间隔限制；`EDGE` 跳变触发：只在「不成立 → 成立」时执行一次，条件恢复后重新武装。告警类规则建议用 `EDGE` |
 
 存量规则没有这两个字段：读取时 `triggerMode` 缺省按 `LEVEL`，`durationSeconds` 留空，保持历史行为。文案在三语言 `iot/link/engine/executionLog.ts`(`durationTip` / `triggerModeTip` 等)。设备状态条件(`ConditionByStatus`)没有持续时长。
+
+### 条件编辑器与后端语义不一致的地方
+
+商业版 1.0.9 / 开源版 1.5.0 的页面代码相同，改 `conditionSelect.vue` / `save.vue` 前先看后端语义(cloud `scene-linkage.md`「当前版本限制」)：
+
+- 第 N 组前面的连接符由 `selectConnect` 写进**第 N 组自己**的 `logicalOperator`，后端拿它判断该组内部用与还是或；组与组之间后端恒为「与」。组内条件之间的连接符(`selectConnectChildren`)后端不读。
+- 参数值固定一个输入框，「介于 / 不介于」需要两个 `rightParams`，目前配不出来。
+- 页面底部的「说明」不在提交体里，保存后丢失。
 
 ## 通知编辑器
 
@@ -90,4 +98,4 @@ pnpm exec eslint --fix \
 
 ---
 
-> 📌 核对基线：2026-12-19，商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`，1.0.9)；开源版 `thinglinks/thinglinks-web`(`feature/202612_v1.5`)抽查。
+> 📌 核对基线：2026-12-19(持续时长与「语义不一致」一节 2026-12-20 对照 web-pro `a5d4937a`、开源版 `824e1c78`)，商业版 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`，1.0.9)；开源版 `thinglinks/thinglinks-web`(`feature/202612_v1.5`)抽查。

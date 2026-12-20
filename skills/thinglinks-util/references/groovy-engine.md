@@ -38,6 +38,7 @@ EngineExecutorResult execute(String groovyMethodName, ScriptEntry scriptEntry, E
 
 > 规则脚本的 `originBody`/`device`/`config`/`log` 等,都是 cloud 端 `ScriptBindingAssembler` 塞进 `ExecuteParams` 的条目;
 > 新增绑定变量 = 往 ExecuteParams 加 key。脚本需要的服务数据由调用方算好放进去,不要指望在脚本里取 bean。
+> 绑定值是 Map(含 fastjson2 `JSONObject`)时,名为 `properties` 的键要用 `x.get("properties")` 取:Groovy 5.0.6(两版当前版本)的 `x.properties` / `x['properties']` 返回的是对象自身的属性表。
 
 ## 编译 + 缓存
 
@@ -132,5 +133,5 @@ EngineExecutorResult execute(String groovyMethodName, ScriptEntry scriptEntry, E
 
 ---
 
-> 📌 **最后核对**:2026-12-19,对照商业版 `thinglinks-util-pro`(`feature/2026.12-feature-syncCode`,含 `f398ee3`)、开源版 monorepo
+> 📌 **最后核对**:2026-12-19(`properties` 取值一条 2026-12-20 用 groovy 5.0.6 本地脚本验证),对照商业版 `thinglinks-util-pro`(`feature/2026.12-feature-syncCode`,含 `f398ee3`)、开源版 monorepo
 > `thinglinks/thinglinks-util`(`feature/202612_v1.5`)与待合入分支 `fix/security-sync-from-pro`(`08143070`)。

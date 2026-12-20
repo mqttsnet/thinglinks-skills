@@ -198,6 +198,7 @@ description: >
 ---
 
 > 📌 **最后核对**:2026-12-19,36 个工具 + 1 个资源模板(无 prompts)、9 个作用域码;第二轮逐工具核对了入参、缺省值、上限与返回字段。
+> 规则执行统计的口径与「新规则不触发」2026-12-20 按 rule 侧写日志的代码修正(`2faf2f0bb` / `824e1c78`),与 `get_rule_trigger_stats` 工具描述不一致时以手册为准。
 > 对照商业版 `thinglinks-cloud-pro-datasource-column` 与 `thinglinks-web-pro`(`feature/2026.12-feature-syncCode`,1.0.9)、
 > 开源版 monorepo `thinglinks`(`feature/202612_v1.5`,1.5.0 发布候选);两边 `thinglinks-ai` 源码逐文件一致。
 > 下游对照了 link / rule / view 的 `*McpInnerController`、oauth 的 `StpInterfaceBiz` / `PermissionHolderSupport`、

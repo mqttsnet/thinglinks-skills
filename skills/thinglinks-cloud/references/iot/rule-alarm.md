@@ -48,7 +48,7 @@
 ## 记录处理与自动结单
 
 - 人工:`PUT /ruleAlarmRecord/handleOrSolveAlarmRecord`(`id`、`handledStatus`、`handleNotes` 必填)。1 写 `handled_time` / `handling_notes`;2 写 `resolved_time` / `resolution_notes`;传 0 不改字段;传 0/1/2 以外的值会空指针。没有强制的状态先后顺序。
-- 自动(`RuleAlarmRecoveryService`):**只有 `EDGE` 模式**的下降沿(条件从成立变不成立,如设备重新上线)才结单,由 `DevicePropertiesPolicy` / `DeviceActionTriggerPolicy.applyEdgeGate` 调用;写 `RESOLVED` 与备注「触发条件已恢复，系统自动结单」,已是 `RESOLVED` 的不覆盖。按 (规则, 条件, 设备) 记 id,不会误结同一告警规则下其它设备的告警。`LEVEL` 模式、定时触发、手工触发都不会自动结单;Redis 记不下或 24h 过期只是失去自动结单,记录留给人工处理。
+- 自动(`RuleAlarmRecoveryService`):**只有 `EDGE` 模式**的下降沿(条件从成立变不成立,如设备重新上线)才结单,由 `DevicePropertiesPolicy` / `DeviceActionTriggerPolicy.applyEdgeGate` 调用;写 `RESOLVED` 与备注「触发条件已恢复，系统自动结单」,已是 `RESOLVED` 的不覆盖。按 (规则, 条件, 设备) 记 id,不会误结同一告警规则下其它设备的告警。`LEVEL` 模式、定时触发、手工触发都不会自动结单。`EDGE` 搭配防抖(count > 1)或跨报文的多属性条件会误判恢复、提前结单(见 scene-linkage「当前版本限制」);Redis 记不下或 24h 过期只是失去自动结单,记录留给人工处理。
 - 没有告警记录清理任务(iot 执行器只有执行日志与桥接轨迹两个清理 Handler,见 [job-scheduling.md](../system/job-scheduling.md));`rule_alarm_record` 基线只有主键索引,大表按时间窗查询会慢,加索引前核对当前 DDL。
 
 ## 入口
@@ -67,8 +67,8 @@
 3. 有记录没消息:rule 日志找 `Skip alarm robot notification` / `Skip site alarm notification` / `Failed to send alarm notification`;再看渠道 `status`、动作 `channelTemplates` 是否把该渠道类型排除了、渠道是否已删除、机器人有没有配 `PHONE` 接收人或 @所有人。
 4. rule 侧调用成功但群里没有:base 侧异步发送,结果不回传。查租户库 `extend_msg`(`template_code` = `DINGTALK_ALARM` 等,`status` WAITING / SUCCESS / FAIL)与 `extend_interface_logging`(`status` 01 初始化 / 02 成功 / 03 失败,`error_msg`);站内信查 `extend_notice`。
 5. 文案里是样例设备名、链接点不开:见上「通知模板与变量」。
-6. 告警刷屏:告警层不去重,给联动条件配 `EDGE` + 冷却;要恢复后自动结单也必须用 `EDGE`。
+6. 告警刷屏:告警层不去重,给联动条件配 `EDGE` + 冷却;要恢复后自动结单也必须用 `EDGE`。反过来,`LEVEL` + 冷却**不会**在异常持续期间定期重复提醒:冷却每次命中都重新计时(商业版 1.0.9 / 开源版 1.5.0)。
 
 ---
 
-> 📌 **最后核对**:2026-12-19,商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)rule / base 消息模块 / thinglinks-ai 告警工具,与开源版 `thinglinks`(`feature/202612_v1.5`)`thinglinks-cloud` 逐文件比对一致;机器人模板种子取自开源版基线 SQL。
+> 📌 **最后核对**:2026-12-19(误判恢复与冷却顺延两处 2026-12-20 对照 cloud `2faf2f0bb`、util-pro `200b9e1`、开源版 `824e1c78`;`EDGE` 自动结单在同日商业版开发环境实测),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)rule / base 消息模块 / thinglinks-ai 告警工具,与开源版 `thinglinks`(`feature/202612_v1.5`)`thinglinks-cloud` 逐文件比对一致;机器人模板种子取自开源版基线 SQL。
