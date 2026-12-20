@@ -7,6 +7,12 @@
     python3 scripts/check_tool_drift.py --url http://127.0.0.1:18760/ai/mcp --token tl_mcp_xxx
 
 不传 --url 时只做静态检查:列出调度层提到的工具名,用于人工核对。
+
+两条前提,不满足时结果不可信:
+- --url 用网关地址(上例是本地网关 18760),不要直连 AI 服务端口。商业版服务端口只认
+  服务间签名,直连 403;开源版直连时没有网关写入的身份与作用域。
+- --token 用作用域为「全部能力」的凭证。tools/list 按凭证作用域裁剪,没勾的工具不会出现,
+  会被这里误报成「已过时」。
 """
 import argparse
 import json
@@ -70,6 +76,9 @@ def main():
         print(f"[缺文档] {name} 已注册,但调度层没有任何一篇说明什么时候用它")
     for name in stale:
         print(f"[已过时] {name} 写在 {', '.join(docs[name])},但服务未注册")
+    if stale:
+        print("\n注意:tools/list 随凭证作用域裁剪。若这把凭证不是「全部能力」,"
+              "上面的「已过时」可能只是没勾,换一把全部能力的凭证再对一次。")
     if not missing and not stale:
         print(f"一致:{len(live)} 个工具两边都对得上。")
     return 1 if (missing or stale) else 0

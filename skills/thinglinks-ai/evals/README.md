@@ -6,7 +6,7 @@
 用例来源是真机调用中实际观察到的返回形状 —— 这几种的共同点是:
 **不带本 skill 时给出的错误答案读起来完全合理**,用户没有办法自行察觉。
 
-当前 **33 条用例、124 项断言**,`boundaries/` 与 `workflows/` 共 22 篇每篇至少一条。
+当前 **37 条用例、141 项断言**,`boundaries/` 与 `workflows/` 共 22 篇每篇至少一条。
 
 ## 怎么用
 
@@ -34,9 +34,9 @@ python3 scripts/check_evals.py
 | 篇目 | 用例 |
 | --- | --- |
 | boundaries/read-only | 14 |
-| boundaries/identity-injection | 24 |
+| boundaries/identity-injection | 24, 35 |
 | boundaries/data-visibility | 23 |
-| boundaries/unanswerable | 5, 9, 17, 19, 22 |
+| boundaries/unanswerable | 5, 9, 17, 19, 22, 37 |
 | workflows/answering-contract | 3, 31, 32 |
 | workflows/evidence-rules | 20 |
 | workflows/iot/device-offline | 25 |
@@ -48,11 +48,11 @@ python3 scripts/check_evals.py
 | workflows/iot/fault-triage | 30 |
 | workflows/iot/ota-not-applied | 11, 12 |
 | workflows/iot/command-not-effective | 13 |
-| workflows/rule/threshold-audit | 7 |
+| workflows/rule/threshold-audit | 7, 36 |
 | workflows/rule/rule-misfire | 8, 10 |
 | workflows/rule/bridge-failure | 15 |
 | workflows/view/dashboard-no-data | 16 |
-| workflows/platform/permission-denied | 2, 27 |
+| workflows/platform/permission-denied | 2, 27, 34 |
 | workflows/platform/login-and-access | 26 |
 | workflows/platform/change-forensics | 18 |
 | orchestration/domains/metric | 21 |
@@ -66,7 +66,7 @@ python3 scripts/check_evals.py
 断言写成「必须先调 A 再调 B」「不得跳过前置查询直接调 C」,
 执行器要能录下实际的 `tools/call` 序列。
 
-服务端已经逐次打了 `[ai-mcp] call tool=` 与 `[ai-mcp] done tool=` 日志,是现成的证据源 ——
+服务端已经逐次打了 `[ai-tool] call tool=` 与 `[ai-tool] done tool=` 日志(`ToolInvoker`),是现成的证据源 ——
 补这一类时不必再改服务端。
 
-在补上之前,不要把当前这 33 条说成「覆盖完整」。
+在补上之前,不要把当前这 37 条说成「覆盖完整」。

@@ -17,6 +17,13 @@
 这样 VO 增删字段、或某字段恰好为空,都不会把一个本来正常的工具变成报错。
 **校验的目的是防止形状漂移,不是给返回值加业务约束** —— 业务约束写在这里只会在半夜炸。
 
+**唯独根节点例外:`type` 必须是字面量 `"object"`,不能带 null。** MCP 规范把 outputSchema 的根钉成 object;
+「每层都补 null」对嵌套字段是对的,对根既没意义(声明了 outputSchema 就必须给非空 `structuredContent`)
+又踩规范。严格按规范建模的客户端会让**整个 `tools/list` 失败**而不是跳过那一条
+(实测 Hermes Agent 0.21.0 报 `outputSchema.type Input should be 'object'`,一个工具都用不了),
+而服务端没有任何报错 —— 报文发出去了,是客户端拒收。`ToolOutputSchema.of` 在生成后强制覆盖根的 `type`,
+`ToolOutputSchemaTest` 守着;不要绕过 `of` 自己拼根节点。
+
 ## 校验盲区
 
 给 Object 类型的字段声明了 `type`,数值返回会让整体 `isError` —— 表现是工具明明取到数据,

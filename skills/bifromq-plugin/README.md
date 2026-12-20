@@ -25,5 +25,6 @@ bifromq-plugin/
 npx skills add mqttsnet/thinglinks-skills@bifromq-plugin -g
 ```
 
-内容以 `bifromq-plugin-pro` 当前代码为准。不得把未实现的资源限流、缓存刷新、
-日志隔离或消息可靠性写成现有能力。
+内容以商业版 `bifromq-plugin-pro` 与开源版 monorepo `bifromq-plugin/` 的当前代码为准，
+两版 Java 源码一致，差异集中在版本、授权文件与认证插件的日志依赖。不得把未实现的资源限流、
+缓存刷新、日志隔离、MQTT 5 增强认证或消息可靠性写成现有能力。

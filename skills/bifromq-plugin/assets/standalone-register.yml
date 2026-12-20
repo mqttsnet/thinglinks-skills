@@ -1,16 +1,20 @@
 # BifroMQ standalone.yml - register ThingLinks plugins for BifroMQ 3.3.5.
 #
-# Build and verify four ZIPs, extract them into plugins/, register the FQNs,
-# then restart BifroMQ.
+# Build and inspect the four ZIPs (unzip -l), extract them into the BifroMQ plugin
+# directory, register the FQNs below, then restart BifroMQ.
 #
 # Required JVM option: -Dsetting_provide_init_value=true
-# Without it, custom settings and PING_REQ heartbeat collection do not apply.
+# Without it, the custom settings and PING_REQ heartbeat collection do not apply.
+# The broker JVM must be at least THINGLINKS_JAVA_VERSION from .thinglinks-product.env.
 
 authProviderFQN: com.mqttsnet.thinglinks.BifromqAuthProviderPluginAuthProvider
 settingProviderFQN: com.mqttsnet.thinglinks.BifromqSettingProviderPluginSettingProvider
 resourceThrottlerFQN: com.mqttsnet.thinglinks.BifromqResourceThrottlerPluginResourceThrottlerProvider
-# Register the event collector with the BifroMQ 3.3.5 event-collector setting.
+# The event collector needs no FQN key: per the plugin README, BifroMQ loads every
+# IEventCollector extension it finds (verify against the BifroMQ 3.3.5 docs).
 
-# Runtime overrides are read from ./conf/standalone.yml. The loader does not
-# treat the config.yaml carried inside each plugin ZIP as the external override.
+# Plugin overrides are read from ./conf/standalone.yml relative to the broker's working
+# directory. Each top-level key (authProviderConfig, eventCollectorConfig, or the flat
+# setting keys) replaces the packaged section as a whole, and parse errors are ignored
+# silently. The conf/config.yaml inside each ZIP is not an override source.
 # See references/deploy-config.md before adding plugin configuration sections.

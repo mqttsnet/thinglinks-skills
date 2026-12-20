@@ -18,9 +18,12 @@ requires: [list_rules, list_rule_conditions, get_rule_trigger_stats, get_alarm_r
    停用(`status=0`)、或已启用但 `effectiveNow=false`,规则根本不会跑 ——
    这两种情况下后面几步全是白查,而它们恰恰是实际排查里最常见的原因。
    顶层的 `disabledCount` / `outsideWindowCount` 先看这两个数
-2. `get_rule_trigger_stats` 看这条规则**跑没跑**。规则开着、也在生效时段,
-   执行次数仍为 0 才说明调度侧有问题
-3. 跑了但没出告警,看 `list_rule_conditions` 的条件:阈值、比对的属性、生效的设备范围
+2. `get_rule_trigger_stats` 看这条规则**跑没跑**(最多回溯 7 天)。规则开着、也在生效时段,
+   执行次数仍为 0:先确认设备这段时间有没有上报(第 5 步),数据都没进来规则不会被触发;
+   有数据仍为 0 才怀疑调度侧
+3. 跑了但没出告警,看 `list_rule_conditions` 的条件:阈值、比对的属性、生效的设备范围,
+   以及条件本身是否被禁用、物模型里还有没有这个属性、条件能不能解析出阈值
+   (三项各自的读法见 [orchestration/domains/rule](../../orchestration/domains/rule.md))
 4. **按设备筛出 0 条不等于没有规则在盯它** —— 那只是没有专门为这台设备配的条件,
    改按产品查才看得全
 5. 确认设备在上报:数据都没有,规则自然不会命中,回

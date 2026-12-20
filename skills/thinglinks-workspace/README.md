@@ -2,7 +2,7 @@
 
 ThingLinks **双产品线工作区定位** Agent Skill —— 帮 AI Agent 找对仓库与路径:开源版 monorepo(`thinglinks`)↔ 商业版独立仓(`*-pro`)的工程映射、治理文件归口、版本线与 `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板占位符规则;并内置**跨工程安全基线**(硬性指标检查表)。
 
-> 同家族:`thinglinks-cloud`(云端业务)、`thinglinks-web`(前端)、`bifromq-plugin`(Broker 插件)、`thinglinks-util`(框架底座)。
+> 同家族:`thinglinks-cloud`(云端业务)、`thinglinks-web`(前端)、`bifromq-plugin`(Broker 插件)、`thinglinks-util`(框架底座)、`thinglinks-ai`(MCP 服务)、`thinglinks-edge`(边缘产品)。
 
 ## 结构
 

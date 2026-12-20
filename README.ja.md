@@ -27,13 +27,13 @@ Agent Skills は、特定ドメインの **深いオンデマンドコンテキ�
 
 | Skill | リポジトリ | できること |
 | --- | --- | --- |
-| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | クラウド基盤 — **システム基盤** / **IoT** / **動画** | **3 ドメイン。** *IoT:* ルールスクリプト、プロトコル封筒、TopicHandler、下り、物モデル、TDengine+シャドウ、ACL、WS ブロードキャスト。*システム:* WebFlux、Sa-Token、内部 API、DATASOURCE_COLUMN、製品マニフェスト/MQ 名前空間、Nacos/Seata デプロイ。*動画:* GB28181 とカスケード、ONVIF、RTSP、JT/T 1078(ZLMediaKit)、ノード単位の Hook 認証情報、デバイス死活。 |
-| [`thinglinks-edge`](./skills/thinglinks-edge/) | 独立 Edge 製品 — Manager + Node-RED | デバイス接続、プロトコルとポイント設定、Cloud モデル対応付け、データ・状態・コマンドの診断、インスタンス保守とバックアップ復元。 |
+| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | クラウド基盤 — **システム基盤** / **IoT** / **動画** | **3 ドメイン。** *IoT:* ルールスクリプト、プロトコル封筒、TopicHandler、下り、物モデル、TDengine+シャドウ、ACL、WS 下り(ノード登録 + Redis Stream)、シーン連動。*システム:* WebFlux、Sa-Token、未登録 API の既定拒否、内部 API とサービス間署名(商用版)、DATASOURCE_COLUMN とデータ範囲、製品マニフェスト、Nacos/Seata デプロイ、XXL-Job。*動画:* GB28181 とカスケード、ONVIF、RTSP、JT/T 1078(ZLMediaKit)、ノード単位の Hook 認証情報、デバイス死活。 |
+| [`thinglinks-edge`](./skills/thinglinks-edge/) | 独立 Edge 製品 — Manager + Node-RED | 19 の組み込みプロトコルテンプレートと試読、ポイント設定、Cloud モデル対応付け、ポイントアラームと異常検知、自動診断、読み取り専用の Edge MCP、データ・状態・コマンドの診断、インスタンス保守、アップグレードとバックアップ復元。 |
 | [`thinglinks-util`](./skills/thinglinks-util/) | フレームワーク基盤 — プロトコル / スクリプト / キャッシュ / メッセージング / core | プロトコルコーデック、Groovy の実行と安全境界、typed cache-aside とロック、Kafka/RocketMQ、ブリッジ SPI、機密フィールド暗号化、core ユーティリティ、ビルド/リリース規則。 |
-| [`thinglinks-web`](./skills/thinglinks-web/) | フロントコンソール — Vue3 + Vben | IoT ページ、defHttp API、ルーティング/権限、共有コンポーネント、ルール通知、製品マニフェスト/ビルドゲート、ブラウザ設定の安全性、i18n と規約。 |
-| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ ブローカープラグイン — `bifromq-plugin-pro` | 認証/ACL、Kafka イベント契約、setting/スロットリングの実装境界、実行時設定とログ安全性、互換バージョン、パッケージング、デプロイ。 |
+| [`thinglinks-web`](./skills/thinglinks-web/) | フロントコンソール — Vue3 + Vben | IoT・動画ページ、defHttp API、ルーティング/権限と API 登録、共有コンポーネント、シーン連動とルール通知、製品マニフェスト/ビルドゲート、ブラウザ設定の安全性、i18n と規約。 |
+| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ ブローカープラグイン — `bifromq-plugin-pro` / monorepo `bifromq-plugin/` | 認証/ACL、Kafka イベント契約、setting/スロットリングの実装境界、実行時設定とログ安全性、互換バージョン、パッケージング、デプロイ。 |
 | [`thinglinks-workspace`](./skills/thinglinks-workspace/) | ワークスペース構成 — オープンソース版 monorepo ↔ 商用版の各リポジトリ | **リポジトリ/パス特定。** リポジトリ対応表、ガバナンスファイル配置、独立**バージョンライン** + `bump-version.sh`、`changelogs/` 方式、Nacos テンプレートの**プレースホルダ規則**、コミット禁止ファイル、コミット規約、**セキュリティベースライン**(必須チェックリスト)。 |
-| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI サービス — MCP のツール選択と実行時ガードレール | **MCP を使いこなす/作る。** どの質問にどのツール、連携順序、返却フィールドの本当の意味、決して言ってはいけないこと(読み取り専用・サーバ側で注入される identity・組織レベルのフィルタが効かない点)、シナリオ別ワークフロー、ツール追加のサーバ側ルール。 |
+| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI サービス — MCP のツール選択と実行時ガードレール | **MCP を使いこなす/作る。** どの質問にどのツール、連携順序、返却フィールドの本当の意味、決して言ってはいけないこと(読み取り専用・サーバ側で注入される identity・組織レベルのデータ範囲は設定しない限り掛からない点、認証情報のスコープ)、シナリオ別ワークフロー、ツール追加のサーバ側ルール。 |
 
 ## 🚀 インストール
 
