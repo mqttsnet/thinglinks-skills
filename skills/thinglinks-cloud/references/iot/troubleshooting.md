@@ -1,57 +1,77 @@
-# 排查(上行不生效 / 影子无数据)
+# IoT 排障与测试(上行定位 · 测试端点 · 命令回执)
 
-## 0. 总流程:先定位卡在哪一关
+> 官网:[数据没有入库](https://thinglinks.mqttsnet.com/develop/mqtt/property-report.md)、[规则脚本排查](https://thinglinks.mqttsnet.com/guide/rule-script.md)、[调试中心](https://thinglinks.mqttsnet.com/guide/debug.md)、[设备消息链路](https://thinglinks.mqttsnet.com/develop/business/iot/device-message.md)。本篇只写官网没有的代码细节。
 
-```
-设备发布 → ①能连/能发吗(认证 + ACL) → ②命中转换吗(三要素) → ③脚本执行成功吗 → ④进 datas 吗 → ⑤入库/刷影子吗
-```
+场景联动、告警、桥接的排查分别见 [scene-linkage.md](scene-linkage.md)、[rule-alarm.md](rule-alarm.md)、[data-bridge.md](data-bridge.md)。
 
-| 关 | 服务 | 日志锚点(级别) | 含义 |
-| --- | --- | --- | --- |
-| ① | link / BifroMQ | link `设备认证失败: …`(warn,后接 设备不存在 / 认证模式不匹配 / 已锁定未激活 等原因)/ 插件开启 ACL 时 BifroMQ 侧 `ACL deny`、`Server-initiated disconnect` | 认证不过 / 发布主题被 ACL 拒 → 断连 |
-| ② | mqs | `[InboundTransform] applied clientId=… topic … -> …`(info)/ `[InboundTransform] failed (passthrough)`(warn) | 命中并转换成功;无 = 没命中(原样透传) |
-| ③ | rule | logger `groovy.script`;`Failed to execute script content`(error,编译错误 / 商业版沙箱拒绝,mqs 同时有 `[InboundTransform] script exec non-success` warn);`execute groovy script error`(error,运行期异常 / 5 秒超时,**mqs 侧无日志**) | 脚本 `log.*` 输出 / 执行失败 |
-| ④ | mqs | `Received DEVICE_DATA message`(**debug**)、`[DevicePublish] dispatch handler=…`(**debug**);`协议格式不正确` / `Device with ID … not found in cache`(warn) | 进入 datas 处理 / 路由到哪个 handler —— debug 两条线上默认看不到,要临时把 `com.mqttsnet.thinglinks.mqs` 调到 debug;warn 两条 = 信封不合法 / 设备不在缓存,该条直接丢弃 |
-| ⑤ | mqs | `batch insert table data failed`、`处理设备数据消息失败`(error,解密 / 验签失败也是这条)/ `boundProductVersionNo cannot be resolved`(error)/ `Product Model not found (cache + DB miss)`(warn) | 写库失败(会进 DLT)/ 没版本 / 没物模型;**成功不打 info 日志**,用影子或历史查询确认 |
+## 上行卡在哪一关(日志锚点)
 
-## 常见错误对照
+| 关 | 锚点 |
+| --- | --- |
+| ① 认证 / ACL | link warn `设备认证失败: …`;BifroMQ `ACL deny`、`Server-initiated disconnect` |
+| ② 脚本命中 | mqs `[InboundTransform] applied`(info)/ `failed (passthrough)`(warn) |
+| ③ 脚本执行 | 见 [rule-script.md](rule-script.md)「失败时的日志」 |
+| ④ 进 datas | mqs `Received DEVICE_DATA message`、`[DevicePublish] dispatch handler=…`(都是 debug,要临时调 `com.mqttsnet.thinglinks.mqs`);warn `协议格式不正确` / `Device with ID … not found in cache` = 消息丢弃 |
+| ⑤ 入库 | error `batch insert table data failed`、`处理设备数据消息失败`(含解密 / 验签)、`boundProductVersionNo cannot be resolved`;warn `Product Model not found`。**成功不打 info**,用影子 / 历史确认;失败消息看 `<topic>.DLT` |
 
-| 现象 / 日志 | 原因 | 解决 |
+## 设备连接与 ACL
+
+- 认证与 ACL 是两件事,先看认证结果 `certificationResult`。`clientId` 形如 `{雪花}@{tenantId}`。
+- 插件默认 `acl.enabled: false`;开启后先用连接时下发的规则匹配,无适用规则才回退 `clientAclValidation`(见 [acl-topic-match.md](acl-topic-match.md))。
+- 连接阶段 ACL 拉取失败降级为空列表,不否决认证。读 ACL 缓存用 typed-list helper;反序列化异常时回源 DB 并记 key / field。
+- 商业版:插件 `baseUrl` 直连 link 端口会全部 403,设备一台都连不上;指向网关(`:18760`,路径带 `/link`)。
+
+## 官网没有的错误对照
+
+| 现象 / 日志 | 原因与处理 |
+| --- | --- |
+| `String cannot be cast to Long` | 脚本 payload 直接返回了 Map,见 [rule-script.md](rule-script.md) |
+| `Integer cannot be cast to Long` | `timeStamp` 用了 10 位秒级 |
+| `脚本安全校验未通过` | 商业版类型白名单 |
+| WS 发了数据没反应,broker `[ws-acl] 拒绝越权上行` | topic 里的设备段不是本连接设备 |
+| `非法的 TDengine 标识符`,网关数据也没了 | 子设备标识含非法字符,整批进 DLT;换标识(删过的不能复用) |
+| 表不存在 | 超表未建或刚切扩展库引擎:存量产品都要重发版本(见 [device-data.md](device-data.md)) |
+| 高并发偶发丢数据且 mqs 无报错 | 开源版 1.5.0 的 BifroMQ 事件插件遇到 DISTED 多条只报一条,见 [event-collector](../../../bifromq-plugin/references/event-collector.md) |
+| 影子部分服务无数据 | `serviceCode` 不在绑定版本(debug `reported service is not present in product model`) |
+| 影子各属性时间对不上 | 影子是逐列最新非空值 |
+| 自定义 handler 不生效 | topic 正则不匹配,或同 topic 被脚本改写 |
+| 命令 dataBody 多层转义 | 双重 `toJSONString`(见 [downlink-command.md](downlink-command.md)) |
+
+## 测试:怎么进来
+
+- 一律经网关带登录 token(`/link`、`/mqs`、`/rule`、`/broker`、`/tds`、WS `/wsBroker`;响应 `R<T>`)。
+- 商业版服务端口只认网关 / 内部签名(`X-Thinglinks-Internal-Auth`,`/actuator/**` 除外),直连 curl / Swagger 一律 403,`/inner/**` 也是。内部接口经它的业务入口或单测验证。
+- 服务间 403:核对 `THINGLINKS_INTERNAL_AUTH_SECRET`、时钟偏差(`max-clock-skew` 5m)、`signed-services`;日志前缀 `[internal-auth]`。见 [internal-api-governance.md](../security/internal-api-governance.md)。
+
+## 下发与造数端点
+
+| 用途 | 端点 | 要点 |
 | --- | --- | --- |
-| 设备全部连不上(认证接口 403) | 商业版服务端口只认网关签名,BifroMQ 插件 `baseUrl` 直连了 link 端口 | `baseUrl` 指向网关(默认 `:18760`,路径带 `/link` 前缀) |
-| 一发消息**设备就断开**(`ACL deny`) | 插件开启了 ACL,发布主题没被放行 | 主题带前导 `/`(匹配 `/#`),或改 ACL 为 `#`/`aw/#`(见 `acl-topic-match.md`) |
-| WS 设备发了数据没反应(broker `[ws-acl] 拒绝越权上行`) | WS 上行越权门:topic 里的设备段 ≠ 本连接设备,帧被丢弃 | 用本设备(或网关自己)的 topic;子设备放 payload 的 `devices[].deviceId` |
-| `String cannot be cast to Long` | payload 直接返回 Map,rule 回传时 Long(还有 BigDecimal)被序列化成 String | payload 用 `JSON.toJSONString`;mid 用 `nextLong()` |
-| `Integer cannot be cast to Long` | 信封 `timeStamp` 用了 10 位秒级(落在 int 范围),解密时强转失败 | `timeStamp` 用 13 位毫秒 |
-| `处理设备数据消息失败 … Invalid data sign`(进 DLT) | `dataSign` 非空但不等于 `sha256Hex(timeStamp:signKey)` | 明文可留 `""`;要签按 `protocol-envelope.md` 公式,用设备当前 `signKey` |
-| `协议格式不正确`(warn,消息被丢) | 信封缺 `dataSign` 字段、`mid`/`timeStamp` ≤ 0 或 `cipherFlag` 不在 0–2 | 补 `dataSign: ""`,`mid` 用 `nextLong()` |
-| `MissingMethodException: Date.format` | 用了 `new Date().format(...)`(引擎没带 `groovy-dateutil`) | 改 `SimpleDateFormat` |
-| `脚本安全校验未通过,禁止使用:…` | 商业版类型白名单拒绝了某个类 / 方法 / 属性 | 换白名单内的写法;确需的类在 rule 服务配 `thinglinks.groovy.engine.security.allowed-types`(见 `rule-script.md`) |
-| 命令 dataBody 多层 `\\\"` | 双重 `toJSONString` | 只序列化一次(见 `downlink-command.md`) |
-| `batch insert table data failed` / 表不存在 | 该版本服务的时序超表未建;或刚切了扩展库引擎 | 重新发布产品版本(建表 DDL 成功);切引擎后每个存量产品都要重发一次(见 `device-data.md`) |
-| `batch insert table data failed … 非法的 TDengine 标识符[tableName]: …_{设备标识}`,网关自己的数据也没了 | 报文里某个设备标识含 `-` 等字符(多见于 `topo/add` 注册的子设备),子表名过不了 `TdsSqlGuard`,整批写失败进 DLT | 标识只用字母 / 数字 / 下划线;已注册的删掉后换新标识(删过的标识不能复用,见 `device-access.md`) |
-| 调试正确但**真机无数据** | 命中三要素不齐,或设备没有绑定版本 | 核对 渠道/版本(=设备绑定版本)/主题模式;绑定版本为空的设备不会命中任何转换脚本 |
-| 刚发布的脚本不生效 | mqs 对「该产品该版本没有脚本」有 30s 本地空桶缓存(每个 mqs 实例各自计时);或脚本没启用(只有 `enable=true` 进桶) | 等 30s 再测;仍不生效回三要素 |
-| 产品发布新版本后脚本不再生效 | 脚本按版本绑定,设备改绑到新版本后旧版本的脚本不命中,平台不自动复制 | 在新版本下复制一份脚本(复制 → 改版本号 → 保存) |
-| 高并发下上行**偶发丢数据**,mqs 无任何报错 | BifroMQ 事件采集插件 DISTED 一次分发多条只上报一条(**待合入**修复 `hotfix/2026.12-bifromq-auth-disted` / `fix/bifromq-auth-disted`) | 合入插件修复并重新部署插件;见 `uplink-pipeline.md` |
-| 影子**部分服务**无数据 | 上报的 `serviceCode` 不在设备绑定版本的物模型里,或属性一个都没命中 | 对齐服务 / 属性编码;必要时发布新版本并改绑(debug 日志 `reported service is not present in product model`) |
-| 影子各属性时间对不上 | 影子是**逐列最新非空值**,不同属性可能来自不同上报 | 要看同一次上报,按时间范围查历史 |
-| `productModel` 为 null/空 | 版本未解析/服务未发布 | `?.` 容错;确保服务发布 |
-| 脚本不生效也无报错 | 未命中 → 原样透传;或脚本运行期抛错(mqs 不打日志) | 看有无 `[InboundTransform] applied`;无 = 没命中(回三要素)或去 rule 日志找 `execute groovy script error` |
-| 自定义 handler 不生效 | topic 正则不匹配 / 被规则脚本改写了 topic | debug 级 `[DevicePublish] dispatch handler=...`;同 topic 勿同时配脚本+handler |
-| 场景联动不触发 | 新建 / 新启用的规则对**持续上报的设备不生效**(索引桶被读取续期),停报 5 分钟以上或删索引桶;其余见 `scene-linkage.md` 的排查表(桥接开关、五道闸、当前版本限制、未命中不落日志);`thinglinks.mqs.bridge.enabled=false` 会让设备事件整体停发 | — |
+| 物模型命令 | `POST /link/deviceCommand/issueCommands` | `{serial[],parallel[]}`,项为 `CommandIssueRequestParam`(`deviceIdentification` 可 `ALL`、`productIdentification`、`msgType=cloudReq`、`serviceCode`、`cmd`、`params` 必填);按接收方缓存构信封,子设备发父网关 |
+| MQTT 裸报文 | `POST /link/deviceCommand/sendMqttCustomMessage` | 不经协议路由;带 `deviceIdentification` 才记录 |
+| WS 裸报文 | `POST /link/deviceCommand/sendWebSocketCustomMessage` | `tenantId`、`clientId`、`topic`、`payload` |
+| 建设备 | `POST /link/device/saveDevice` | 平台生成 `clientId` / 标识;基类 `POST /link/device` 要自带标识,别用。产品 `appId` 取字典 `LINK_APPLICATION_SCENARIO` 的 key |
+| 批量造设备 | `POST /link/device/generator/generate` | `tenantId` 必须是当前登录企业 |
 
-## 排查顺序(真机)
+服务间下行是 `/inner/deviceDownlinkOpen/dispatch`,不是测试入口。手工投 Kafka / 灌总线的端点(`/mqs/kafka/**`、`/mqs/bus/test/**`)已删除。模拟上行用真实客户端([device-access.md](device-access.md))或控制台 WS 调试。
 
-①认证 / ACL(link 认证日志、BifroMQ 断连原因)→ ②mqs `[InboundTransform] applied` → ③`groovy.script` 脚本日志 → ④(debug)`Received DEVICE_DATA message` → ⑤影子 / 历史查询能否查到本次数据;写失败看 `batch insert table data failed` 与 Kafka `<topic>.DLT`。
+脚本 dry-run `POST /mqs/transform/debug`(默认关闭,权限见 [rule-script.md](rule-script.md)):`TransformDebugParam` 的 `scriptUniqueKey`(`topicInboundTransform:{渠道}:{产品}:{主题模式}`)只用于记统计,不是命中条件。
 
-## 在线调试注意
+## 校验端点
 
-- 调试端点默认关闭:部署变量 `THINGLINKS_SCRIPT_DEBUG_ENABLED=true` 才能用,还要受信运营企业 + `rule:groovy:ruleGroovyScript:mockDebug` 权限(见 `rule-script.md`);
-- 调试**只验脚本逻辑,不校验 ACL/主题/版本** → 调试通过 ≠ 真机命中;
-- 日志要用注入的 `log`(不是自建 logger)才回显调试台;
-- 「变量检视」`device`/`product`/`productModel`/`config` 为空 → 设备/产品未命中缓存或服务未发布。
+| 校验 | 端点 | 要点 |
+| --- | --- | --- |
+| 影子 | `GET /link/deviceShadow/queryDeviceShadow` | `startTime` / `endTime` 为 19 位**纳秒**,成对,跨度 ≤60min;`versionNo` 可回看 |
+| 时序 | `GET /tds/tds/getDataInRangeOrLastRecord` | `tableName` = `{超表}_{设备}`;结构看 `/tds/tds/describeSuperOrSubTable` |
+| 指令记录 | `POST /link/deviceCommand/page` | `commandType` 0 下发 / 1 响应 / 2 OTA |
+| 调试历史 | `GET /link/deviceCommand/debugHistory` | 只含 0 / 1;`topic` 在 content / remark 里模糊匹配;`limit` 默认 100,上限 500 |
+
+## 命令回执闭环
+
+- 回执 `dataBody` 原样带回 `commandIdentification`;`errCode == 0` 才记 SUCCESS,缺失记 FAILURE;`msgType=deviceRsp` 平台不校验。
+- 子设备:下发记录挂子设备,响应记录挂网关。经 Edge 的情况见 [edge-integration.md](edge-integration.md)。
+- 排接口先核对前端调用、controller mapping、内部客户端 path 三者。
 
 ---
 
-> 📌 **最后核对**:2026-12-19(「非法的 TDengine 标识符」「场景联动不触发」两行 2026-12-20 对照 `2faf2f0bb` / `824e1c78`,与文档站开发环境 mqs 日志一致),商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与开源版 `thinglinks`(`feature/202612_v1.5`);日志锚点取自 `InboundScriptTransformer`、`DeviceDatasHandler`、`DevicePublishProcessor`、`DeviceDataProcessingServiceImpl`、link `DeviceServiceImpl`、rule `RuleOpenInnerController`、broker `DeviceOpenAccessProtocolWebSocketHandler`;信封校验对照 util `ProtocolMessageSignatureVerifierUtils`。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(商业版 `feature/2026.12-feature-syncCode`、开源版 `feature/202612_v1.5`),官网比对 2026-12-22。

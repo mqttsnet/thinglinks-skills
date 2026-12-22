@@ -1,90 +1,38 @@
-# Build and Release
+# 构建与发行
 
-`.thinglinks-product.env` is the product and compatibility manifest. `product-config.sh`
-accepts only its known keys: product and component identity, `THINGLINKS_COMPONENT_VERSION`,
-`THINGLINKS_BIFROMQ_VERSION` (must be 3.x), `THINGLINKS_UTIL_VERSION`,
-`THINGLINKS_JAVA_VERSION` (an integer ≥ 17), edition code, licence model and file, Java
-package prefix and sync-protected paths. It must not contain credentials.
+> 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)、[编译、打包与发布](https://thinglinks.mqttsnet.com/develop/engineering/release.md)。本篇只写官网没有的代码细节。
 
-SLF4J and Logback versions are **not** in the manifest: they are the `slf4j.version` and
-`logback.version` properties of each of the four plugin parent POMs, kept in step by hand.
+## product-config.sh
 
-## Product Commands
+清单 `.thinglinks-product.env`(版本、`THINGLINKS_BIFROMQ_VERSION` 限 3.x、`THINGLINKS_UTIL_VERSION`、Java ≥ 17、发行与授权;不放密钥)。
 
-| Change | Command |
+| 子命令 | 作用 |
 | --- | --- |
-| read-only consistency check (also the default with no argument) | `scripts/product-config.sh check` |
-| re-render POMs after a manual manifest edit | `scripts/product-config.sh render` |
-| plugin component version | `scripts/product-config.sh set-version <version>` |
-| BifroMQ compatibility (3.x only) | `scripts/product-config.sh set-bifromq-version <version>` |
-| ThingLinks Util dependency of the auth plugin | `scripts/product-config.sh set-util-version <version>` |
-| Java target | `scripts/product-config.sh set-java-version <major>` |
+| `check`(默认)/ `render` | 只读校验 / 手改清单后重渲染 POM |
+| `set-version` / `set-bifromq-version` / `set-util-version` / `set-java-version` | 插件版本 / BifroMQ / util / Java |
 
-There is no `set-logging-versions` command. The write commands update, as one transaction:
-`revision` and `maven.compiler.release` in the root POM; `revision`, `bifromq.version` and
-`maven.compiler.release` in the four plugin parent POMs; and `thinglinks-util.version` in the
-auth parent POM. They take a Git-ref lock (`refs/thinglinks/product-config-lock`); do not run
-them concurrently and do not delete a lock an active process still holds.
+- SLF4J、Logback 版本**不在清单里**,在四个插件父 POM 手工保持一致;没有 `set-logging-versions`。
+- `set-util-version` 前先把目标 util 装到本地。写操作持锁 `refs/thinglinks/product-config-lock`,不要并发。
+- 开源版脚本在 monorepo 的 `bifromq-plugin/`;发版号走根 `scripts/bump-version.sh`,BifroMQ 与 Java 版本仍用插件自己的脚本。
+- `check` 还校验 `KAFKA_TOPIC_PREFIX = "mqtt"`、`TOPIC_MAP` 写法、受保护路径外不含发行标识、Markdown 不写死「当前版本」;
+  根 POM 在 `validate` 阶段也执行。
+- 升 BifroMQ 大版本前先确认 SPI 和包名兼容,只改清单不够。
 
-`check` verifies manifest syntax, comments, required values and the edition/licence pairing;
-POM coordinates and the managed versions; `KAFKA_TOPIC_PREFIX = "mqtt"` and the
-`topic("suffix")` form of every `TOPIC_MAP` entry; that tracked files outside the protected
-paths contain no edition markers (旗舰版 / 商业版 / 社区版 / 开源版, `-pro` names, "… edition");
-and that Markdown does not hard-code a "current" version. The root POM also runs `check` in
-Maven `validate`, next to the `requireJavaVersion` enforcer rule.
-
-Edition specifics:
-
-- **Commercial edition**: run everything from the `bifromq-plugin-pro` root.
-- **Open Source edition**: the scripts live in the monorepo's `bifromq-plugin/`
-  (`REPO_ROOT="$(git rev-parse --show-toplevel)/bifromq-plugin"` in its docs). Release
-  version bumps go through the monorepo root `scripts/bump-version.sh <version>`, which
-  updates all six components and Util together; BifroMQ and Java changes still use
-  `bifromq-plugin/scripts/product-config.sh`.
-
-Install the target Util version locally before `set-util-version`. Before a BifroMQ major
-upgrade, confirm SPI and Java package compatibility; changing the manifest is not enough.
-
-## Release Steps
-
-From `docs/产品配置快捷操作.md` ("完整验证"). `REPO_ROOT` is the repository root in the
-Commercial edition and `<monorepo>/bifromq-plugin` in the Open Source edition:
+## 发布前验证
 
 ```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"   # Open Source: append /bifromq-plugin
-"$REPO_ROOT/scripts/tests/product-config-test.sh"
-"$REPO_ROOT/scripts/product-config.sh" check
+REPO_ROOT="$(git rev-parse --show-toplevel)"   # 开源版加 /bifromq-plugin
+"$REPO_ROOT/scripts/tests/product-config-test.sh" && "$REPO_ROOT/scripts/product-config.sh" check
 mvn --batch-mode -f "$REPO_ROOT/pom.xml" -DskipTests clean package
-git -C "$REPO_ROOT" diff --check
-git -C "$REPO_ROOT" status --short
-```
-
-- `scripts/tests/` contains only `product-config-test.sh`: an isolated regression of the
-  product-config script on a fixture copy (it needs `mvn` on `PATH` for a `validate` run). It
-  does not inspect logging or ZIP contents.
-- No logging-security or package-content test script exists in either edition or in their
-  history; do not cite one.
-- `-DskipTests` skips nothing meaningful today: there are no JUnit tests.
-
-## ZIP Contents
-
-Each `*-build` module runs `maven-assembly-plugin` with `assembly/assembly-zip.xml` and writes
-`<plugin>/target/<PluginName>-<version>.zip` without a base directory:
-
-| Path | Source |
-| --- | --- |
-| `classes/` | the build module's output: the entry class and the filtered `META-INF/MANIFEST.MF` (`Plugin-Class`, `Plugin-Id`, `Plugin-Version`) |
-| `conf/` | every file under the build module's `conf/` (`**/*`): today `config.yaml` and `logback.xml`; anything else placed there ships too |
-| `lib/` | runtime-scope dependencies: the context and provider JARs, SLF4J/Logback and third-party JARs |
-| `LICENSE`, `NOTICE` | Open Source 1.5.0 only, from the component root `bifromq-plugin/`; the Commercial assemblies include neither (its licence is the repository `LICENSE` plus the `thinglinks Commercial License` POM blocks) |
-
-Nothing enforces this automatically. Inspect every archive before publishing:
-
-```bash
 for zip in "$REPO_ROOT"/bifromq-*-plugin/target/*.zip; do unzip -l "$zip"; done
 ```
 
-Expect exactly one ZIP per plugin; only `conf/config.yaml` and `conf/logback.xml` under
-`conf/`; the intended SLF4J/Logback (and, for the auth plugin, Spring Boot) JARs in `lib/`;
-the licence files your edition defines; and no formatted copies, editor or temporary files,
-credentials or extra environment configuration.
+仓内只有脚本回归测试,**没有 JUnit,也没有日志安全或包内容检查脚本**,ZIP 要人工看:
+
+- `conf/` 下只应有 `config.yaml`、`logback.xml`(`conf/**/*` 全部会被打进去,别放环境配置或凭据)。
+- `lib/` 里 SLF4J / Logback(auth 还有 Spring Boot)版本符合预期。
+- `LICENSE` / `NOTICE`:只有开源版 1.5.0 打进 ZIP,商业版不带。
+
+---
+
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版脚本与 assembly),官网比对 2026-12-22。

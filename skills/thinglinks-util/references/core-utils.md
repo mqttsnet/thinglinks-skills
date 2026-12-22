@@ -1,79 +1,55 @@
-# 核心工具(thinglinks-core)
+# 核心工具与敏感字段加密(thinglinks-core)
 
-包 `com.mqttsnet.basic`。被全模块依赖,改动谨慎。
+> 官网:[工具包参考](https://thinglinks.mqttsnet.com/develop/backend/toolkit.md)、[数据库与 ORM](https://thinglinks.mqttsnet.com/develop/backend/database.md)、[签名与加密实现](https://thinglinks.mqttsnet.com/develop/mqtt/crypto.md)。本篇只写官网没有的代码细节。
 
 ## SnowflakeIdUtil(`utils`)
 
-64 位雪花,起始时间 `START_TIMESTAMP = 1672444800000L`(即 2022-12-31 00:00 UTC;源码注释写的 "2022-01-01" 不准)。线程安全(synchronized),时钟回拨抛异常,workerId/datacenterId 在进程启动时随机生成。
-
-| 方法 | 返回 | 用途 |
-| --- | --- | --- |
-| `SnowflakeIdUtil.nextId()` | String(16 位) | 完整值对 `10^16` 取模后的兼容 ID,不保证硬性全局唯一 |
-| `SnowflakeIdUtil.nextLong()` | long | **协议 mid 等数值字段**,保留完整雪花值 |
-| `nextId(int n)`(实例方法) | String(≥16) | 对完整值按指定位数取模/补零;`n < 16` 抛 `IllegalArgumentException` |
-| `nextLongId()`(实例方法) | long | 完整 64 位雪花值;静态入口 `nextLong()` 即调它 |
-
-随机 node id 没有跨 JVM 协调机制；多个实例可能选中同一 `(workerId, datacenterId)`。需要严格多节点唯一时，使用有持久化/协调节点标识的 ID 方案，不能只依赖本类注释中的“全局唯一”。
-
-## LampJacksonModule(`jackson`) — 全局序列化定制
-
-Jackson 3(`tools.jackson.*`)的 `SimpleModule`。**不是 Spring Boot 自动发现的**:由 `thinglinks-boot` 的 `BaseConfig`
-里 bean 名为 `thinglinksJsonMapperBuilderCustomizer` 的 `JsonMapperBuilderCustomizer` 在 `findAndAddModules()` 之后 `addModule(new LampJacksonModule())`
-(后注册者覆盖同类型序列化器,所以它优先),cloud 的 `WebConfiguration extends BaseConfig` 才让它进到主 ObjectMapper;`JsonUtil` 自己的 mapper
-也按同样顺序注册了一份。不继承 `BaseConfig` 的应用拿不到这套规则。注册:
-
-| 类型 | 序列化器 |
+| 方法 | 返回 |
 | --- | --- |
-| LocalDateTime / LocalDate / LocalTime | 对应 Serializer 与 Deserializer(`yyyy-MM-dd HH:mm:ss` / `yyyy-MM-dd` / `HH:mm:ss`) |
-| **`Long.class` / `Long.TYPE`** | **`ToStringSerializer`(Long→String)** |
-| BigInteger / BigDecimal | `ToStringSerializer` |
+| `nextId()` | 16 位 String,**完整雪花值对 10^16 取模**,不保证唯一,别当要求硬唯一的主键 |
+| `nextLong()` | 完整 64 位值,协议 `mid` 等数值字段用它 |
 
-> ⚠️ Long→String 是为防 JS 53 位精度丢失,但它**全局生效** → rule 的 JSON 响应里所有 Long 都变 String。这正是"规则脚本 payload 必须 `JSON.toJSONString` 让信封变成不透明字符串"的根因(见 cloud `rule-script.md` / `protocol-envelope.md`)。
+起始时间 `START_TIMESTAMP = 1672444800000L`(2022-12-31 00:00 UTC,源码注释写的 2022-01-01 不准)。时钟回拨抛异常。
+workerId / datacenterId 启动时随机生成,**没有跨 JVM 协调**,多实例可能撞号。
 
-## MqttTopicMatcher(`utils/topic`)
+## Long 序列化成字符串从哪来
 
-`static boolean match(String pattern, String topic)` / `static boolean matchAny(Collection<String> patterns, String topic)`。
+`jackson.LampJacksonModule`(Long、BigInteger、BigDecimal → String)不是自动发现的:由 `thinglinks-boot` 的 `BaseConfig`
+注册(cloud 经 `WebConfiguration` 继承),`JsonUtil` 自己也注册了一份;不继承 `BaseConfig` 的应用没有这套规则。
 
-| 规则 | 结果 |
+## Topic 匹配
+
+`utils.topic.MqttTopicMatcher.match(pattern, topic)`:pattern 空白放行,topic 空白不匹配;`#` 只能在末尾,`a/b/#` 匹配 `a/b`;`+` 单层。
+先用 `TopicPlaceholders.replaceWithWildcard` 把占位符换成 `+`。**Link 服务的 ACL 不用它**,用 link-biz 自己的 `AclMatcherUtil`。
+
+## HybridLogicalClockUtil(`utils`)
+
+`nextHlc()` = `(毫秒 << 16) | 16 位计数`,只保证**本 JVM** 严格递增,无节点号、无远端时钟合并。**不是时间戳**,不能写进时间字段;
+只用来比先后(cloud 写入 `BaseEvent.eventHlc`)。BifroMQ 的 `event.hlc()` 是另一套来源。
+
+## 敏感字段(`ENC@`)
+
+`AesUtils`、`EncryptDecryptUtils`、MyBatis `EncryptTypeHandler`。格式 `ENC@ + Base64(HEX(AES-CBC-PKCS5 密文))`。
+
+| 输入 | 行为 |
 | --- | --- |
-| `match("a/b/c","a/b/c")` | true(equals 短路) |
-| `match("","any")` | true(blank pattern 放行) |
-| `match("any","")` | false(blank topic 不匹配) |
-| `match("#","any/topic")` | true(`#` 匹配一切) |
-| `match("a/+/c","a/x/c")` | true(`+` 单层) |
-| `match("a/b/#","a/b")` | true(`#` 末尾) |
-| `match("a/#/b",...)` | false(`#` 必须末尾) |
+| `null` / 空串;读到无 `ENC@` 的值 | 原样返回(兼容明文) |
+| 合法可解的 `ENC@` 再写入 | 原样写回,不重复加密 |
+| 畸形、损坏或异密钥的 `ENC@` | 抛错(`SQLException`),不回退原值、不入库 |
 
-无 Pattern 编译/缓存,按 `/` 分段逐段比。配合 `TopicPlaceholders.replaceWithWildcard`(`${app_id}`/`${device_identification}` 等 → `+`)先替换占位符再匹配。
+- `isEncrypted()` 只看外层格式,不证明能解开。
+- 评审时禁止 catch 后返回输入、空串或明文;日志不记明文、密文、key、IV。
+- 只有一套默认密钥,轮换前要先设计迁移;确定性 CBC 没有认证标签,发现不了所有篡改。
 
-> ACL 用的是 link-biz 自己的 `AclMatcherUtil`(带优先级+Caffeine 缓存),不是这个;桥接/通用匹配才用 `MqttTopicMatcher`。
+## 其它入口
 
-## HybridLogicalClockUtil(`utils`)— 混合逻辑时钟(HLC)
-
-`public static long nextHlc()` 通过进程内 `AtomicLong` 产出严格单调递增的 long，可作为**当前 JVM 内**的事件排序键。
-
-- **编码**:`(物理毫秒 << 16) | 16 位逻辑计数器`(高 48 位毫秒 + 低 16 位计数器)。同一毫秒内多次调用靠低 16 位 `+1` 严格递增;物理时间推进则刷新高位、计数器归零;**时钟回拨**也靠 `+1` 续单调(绝不退步)。
-- 线程安全:单个静态 `AtomicLong` + CAS 自旋,无锁。
-- 没有 node id、远端时钟合并或持久化状态；跨 JVM 不保证全局单调、唯一或严格因果顺序。
-- ⚠️ **严禁当时间戳**写入 datetime / 时序索引 —— 它不是毫秒值。要毫秒用 `System.currentTimeMillis()`;HLC **只用来比大小排因果**。
-
-> cloud 上行事件会把该值写入 `BaseEvent.eventHlc`;使用方只能依赖本地生成器的单调性。broker 的 `event.hlc()` 是另一套来源,不能假定与本类共享时钟状态。
-
-## 其它常用
-
-| 类 | 包 | 用途 |
-| --- | --- | --- |
-| `DateUtils` | `utils` | 日期格式常量(`DEFAULT_DATE_TIME_FORMAT` 等)+ 多格式 Map;返回 `java.time.*` |
-| `JsonUtil` / `JsonCoreUtils` | `jackson` | `toJson` / `parse(content, Class/TypeReference)` |
-| `Sm3Utils` / `Sm4Utils` | `utils/sm` | 国密 SM3 哈希 / SM4 加密(CBC+PKCS5,HEX;key/IV 16 字节) |
-| `AesUtils` / `AESEncryptor` | `utils/aes`,`secure` | AES(CBC+PKCS5,HEX;key 16/24/32 字节,IV 16 字节) |
-| `EncryptDecryptUtils` / `EncryptTypeHandler` | `secure`,`mybatis/typehandler` | `ENC@` 敏感字段存取;失败关闭,不回退明文 |
-| `SHA256Utils` / `Base64Utils` | `utils` | 哈希 / 编码 |
-| `EncryptKeyManager` | `secure/config` | 统一密钥/IV 配置(`EncryptKeyProperties`) |
-| `SpringUtils` / `ContextUtil` / `TenantUtil` | `utils`,`context` | Bean 获取 / 上下文 / 租户 |
-| `Constants` | `constant` | `PROJECT_PREFIX = "thinglinks"` |
-| `TreeUtil` / `CollHelper` / `StrUtils` / `ArgumentAssert` | `utils` | 树 / 集合 / 字符串 / 断言 |
+| 类 | 包 |
+| --- | --- |
+| `Sm3Utils` / `Sm4Utils` | `utils/sm`(SM4:CBC + PKCS5,HEX) |
+| `EncryptKeyManager`(统一 key/IV) | `secure/config` |
+| `DateUtils`、`TreeUtil`、`CollHelper`、`StrUtils`、`ArgumentAssert` | `utils` |
+| `SpringUtils` / `ContextUtil` / `TenantUtil` | `utils`、`context` |
 
 ---
 
-> 📌 **最后核对**:2026-12-19,对照商业版 `thinglinks-util-pro` `thinglinks-core` / `thinglinks-boot`(与开源版逐字相同)与 cloud `BaseEvent`、`AclMatcherUtil`。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(商业版 `thinglinks-util-pro`,与开源版相同),官网比对 2026-12-22。

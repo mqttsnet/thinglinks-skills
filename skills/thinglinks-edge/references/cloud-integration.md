@@ -60,9 +60,9 @@ Manager 入队时的 eventTime 保留用于补传；当前流程不通用地还�
 
 **下行命令要同时核对 Cloud 和 Edge 两边的版本**（上行字段以 `thinglinks-cloud` 云边协同篇为准）：
 
-- 商业版开发分支与开源版 1.5.0 RC 的命令体带 `commandIdentification`。Edge `main`（36de00f）及 1.0.2 镜像不认这个字段，命令被静默丢弃（无记录、无回执、无日志）。Edge `dev` 已合入 PR #19（2026-12-20）：接受该字段，回执原样带回，于是 Cloud 下发记录、Cloud 响应记录和 Edge 记录三者共用同一个值。开源版 1.4.x 不带该字段，但子设备命令用子设备密钥签父网关 Topic，Edge 报 `dataSign 校验失败`。
-- Cloud 为回执另存一条响应记录、不更新原下发记录，两条按 `commandIdentification` 关联。响应记录当前挂在网关名下；Cloud 分支商业版 `hotfix/2026.12-command-response-attribution`、开源版 `fix/command-response-attribution`（未合入）把它改记到子设备名下。
-- Edge 分支 `fix/cloud-command-reject-trace`（未合入）起，Edge 拒收的命令写 `command-rejected` 审计，并回失败回执。
+- 商业版开发分支与开源版 1.5.0 RC 的命令体带 `commandIdentification`。Edge 1.0.1 及更早不认这个字段，命令被静默丢弃（无记录、无回执、无日志）；1.0.2 起已修（PR #19）：接受该字段，回执原样带回，于是 Cloud 下发记录、Cloud 响应记录和 Edge 记录三者共用同一个值。开源版 1.4.x 不带该字段，但子设备命令用子设备密钥签父网关 Topic，Edge 报 `dataSign 校验失败`。
+- Cloud 为回执另存一条响应记录、不更新原下发记录，两条按 `commandIdentification` 关联。网关替子设备发的回执，商业版 1.0.9 记到子设备名下，开源版 1.5.0 记在网关名下。
+- 1.0.2 起，Edge 拒收的命令写 `command-rejected` 审计，并回失败回执。
 
 证据行号、判读和人工关联方法见 [命令](commands.md#下行被-edge-丢弃的两种已知原因)。这是代码层问题，不能用改点表、改流程或改数据库解决。
 

@@ -62,6 +62,8 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 └── agents/openai.yaml # クロスツールインターフェース(Codex / OpenAI agents)
 ```
 
+**まず公式ドキュメント。** 概念・操作・設定・デプロイは [thinglinks.mqttsnet.com](https://thinglinks.mqttsnet.com) にあり、エージェントが直接読めます(一覧は [`/llms.txt`](https://thinglinks.mqttsnet.com/llms.txt)、各ページは URL に `.md` を付けると Markdown)。skill には、ドキュメントにないコードの場所・エディション差・既知の不具合・実装時の注意点だけを書きます。
+
 ## 🤝 コントリビュート
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) を参照。原則:**実コードに基づく** · **1 skill = 1 リポジトリ** · `SKILL.md` を肥大化させず references に分割 · `description:` は具体的に。PR 前に `node scripts/validate.mjs` を実行してください。

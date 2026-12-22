@@ -62,13 +62,7 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 └── agents/openai.yaml# 跨工具接口(Codex / OpenAI)
 ```
 
-- `thinglinks-cloud` —— 44 篇 references(**`system/` · `security/` · `iot/` · `video/`**,含服务间调用与签名、网关接口登记、产品配置、内部接口治理、定时任务、平台与企业管理、开放平台、场景联动、告警与通知、数据桥接、规则插件、设备/产品管理面、物联卡、运行时调试、设备接入/测试)+ 3 个 Groovy 骨架 + Mermaid 架构图
-- `thinglinks-edge` —— 11 篇 references（设备接入 / 协议配置 / 云边诊断 / 在线状态 / 命令 / 点位告警 / Edge MCP / 角色与系统设置 / 部署维护 / 故障定位 / 开发入口）+ 接入信息表与行为用例
-- `thinglinks-util` —— 15 篇 references(协议 / Groovy / 缓存 / 加密 / core / Kafka / RocketMQ / 桥接 / cloud-starter / 扩展库引擎 / 构建发行,另有 35 个模块目录、服务端 Web 底座、输入防护、线程池)
-- `thinglinks-web` —— 11 篇 references(结构 / API / 路由权限 / 开发准则 / 组件 / IoT 页面 / 视频页面 / 平台与企业页面 / 脚本调试 / 场景联动与通知 / 产品构建安全)
-- `bifromq-plugin` —— 6 篇 references(认证 ACL / 事件 / setting 与限流 / 部署 / 运行时安全 / 构建发行)
-- `thinglinks-workspace` —— 1 篇 reference(`security-baseline` 安全硬性指标)
-- `thinglinks-ai` —— 42 篇 reference(按域的工具调度、安全边界、场景工作流、服务端建设规则)+ 工具对账与用例自检脚本
+**先查官网。** 概念、控制台操作、配置和部署都在官方文档站 [thinglinks.mqttsnet.com](https://thinglinks.mqttsnet.com),Agent 可以直接读:目录是 [`/llms.txt`](https://thinglinks.mqttsnet.com/llms.txt),页面地址加 `.md` 就是 Markdown。skill 只链接过去,自己只写官网没有的内容:代码和日志在哪、两版差异、已知缺陷、改代码时容易犯的错。
 
 ## 🏷️ 命名规范
 
@@ -95,7 +89,8 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 
 - 每篇 `references/*.md` 聚焦**一个**子主题 —— 别堆进 `SKILL.md`,新增 reference 并在索引里链上。
 - 内容**以真实代码为准**;易变字段名/签名注明 _"核对 `com.mqttsnet.thinglinks.*`"_,不要硬编码。
-- 每个 `SKILL.md` 的 `description` 写得**具体、场景化** —— 它是触发器。
+- 官网已有的内容只放链接,不复述;skill 只写官网没有的。
+- 每个 `SKILL.md` 的 `description` 写得**具体、场景化**,不超过 1024 个字符 —— 它是触发器,每次会话都会加载。
 - 一个 skill 对应一个仓库(遵循上面的命名规范)。
 
 ## 📄 许可

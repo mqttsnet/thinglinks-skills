@@ -1,111 +1,42 @@
-# Runtime and Logging Safety
+# 运行时与日志安全
 
-## Current Logback Assembly
+> 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
-`BifroMQPlugin`'s constructor creates the plugin context before the entry class's
-constructor body runs, so each plugin configures logging in this order. All four plugins use
-identical code.
+## 日志现在怎么装配(四个插件代码相同)
 
-1. **Context constructor** (`Bifromq*Context.initPluginLogger()`):
-   - creates a private `new LoggerContext()` named `thinglinks_<pluginId>` and calls
-     `reset()` on that private context only;
-   - calls `System.setProperty("pluginId", <pluginId>)`;
-   - loads `getClass().getResourceAsStream("conf/logback.xml")`, which resolves relative to
-     `com/mqttsnet/thinglinks/` — the context JARs contain no such resource, so the stream is
-     `null`, `doConfigure` fails, and the error is caught and logged ("using fallback").
-   - No logger is ever obtained from this private context (every `log` field comes from
-     `LoggerFactory`), so it is dead code; only the auth context `stop()`s it on close.
-2. **Entry class constructor** (`Bifromq*Plugin.configureLoggerContext`): casts
-   `LoggerFactory.getILoggerFactory()` to `LoggerContext` and runs
-   `JoranConfigurator.doConfigure(<pluginRoot>/conf/logback.xml)` — no `reset()`, no
-   `putProperty`. It then prints `conf/config.yaml` line by line at `INFO`.
-3. **`conf/logback.xml`** is identical in all four plugins: `scan="true"
-   scanPeriod="30 seconds"`, `pluginId` from `${pluginId:-UNKNOWN_PLUGIN}`, files under
-   `${LOG_DIR:-/var/log/bifromq/plugins}/${pluginId}/`.
+1. context 构造器 `initPluginLogger()`:新建私有 `LoggerContext`,`System.setProperty("pluginId", …)`,加载相对路径
+   `conf/logback.xml` —— JAR 里没有,失败并打「using fallback」。这个私有 context 从没人用,是死代码。
+2. 入口类 `configureLoggerContext`:对 `LoggerFactory.getILoggerFactory()` 直接 `doConfigure(<插件目录>/conf/logback.xml)`,**不 reset**。
 
-Which `LoggerContext` step 2 configures is not settled by these repositories. Each ZIP bundles
-its own `slf4j-api` and `logback-classic` under `lib/`, and PF4J's default `PluginClassLoader`
-strategy is plugin-first except for `java.*` and `org.pf4j.*`, which would give each plugin
-its own default context shared by all of that plugin's classes. Whether BifroMQ 3.3.5's
-plugin manager keeps that strategy or delegates `org.slf4j` / `ch.qos.logback` to the broker
-must be verified before claiming isolation from the broker either way.
+这个 context 是插件自己的还是 broker 的,仓内无法确定(ZIP 自带 slf4j/logback,PF4J 默认插件优先)。**两种结论都要在真实 BifroMQ 里验证后再说。**
 
-## Risks of the Current Assembly
+## 风险
 
-- **Global `pluginId`.** `System.setProperty` is JVM-wide. It is correct at first
-  configuration because each context sets it just before its entry class configures, but any
-  later reconfiguration resolves `${pluginId}` to the last plugin loaded.
-- **`scan="true"`.** On a file change, Logback 1.2.x `ReconfigureOnChangeTask` calls
-  `LoggerContext.reset()` and re-reads the file. Editing one plugin's `logback.xml` in
-  production therefore resets that context and can move its files under another plugin's
-  `pluginId` directory. If the context turns out to be the broker's, the reset also discards
-  the broker's logging configuration.
-- **If the context is shared with the broker:** the plugin configuration is applied on top
-  of the broker's without a reset. It sets `com.baidu.bifromq` to `WARN` with
-  `additivity="false"` and no appender (silencing those loggers), sets the root level to
-  `WARN`, and four plugins stack duplicate appenders on `com.mqttsnet.thinglinks`.
-- **Appender fan-out, wherever it lands.** `com.mqttsnet.thinglinks` (`INFO`) feeds
-  `ASYNC_TRACE`, `ASYNC_DEBUG`, `ASYNC_INFO`, `WARN_FILE` and `ERROR_FILE`, and through
-  additivity the root's `INFO_FILE`. Each `INFO` line is written to `trace.log`, `debug.log`
-  and twice to `info.log`; the root path writes `INFO_FILE` synchronously on the calling
-  thread — a broker thread inside `report()`, `auth()`, `provide()` or `hasResource()`.
-  `ASYNC_TRACE` sets `discardingThreshold=0` and keeps Logback's default `neverBlock=false`,
-  so callers block once its 8,192-entry queue is full. The configured
-  `com.mqttsnet.thinglinks.audit` logger is unused by the code.
-- **Library versions.** Each plugin parent POM pins `slf4j.version` / `logback.version` and
-  also manages `org.slf4j:slf4j-api` a second time at 2.0.16; Maven warns about the duplicate,
-  so check `lib/` in the built ZIP for what actually shipped. The Commercial auth ZIP also
-  carries Spring Boot logging JARs through `thinglinks-core` → `spring-boot-starter-aspectj`;
-  Open Source 1.5.0 excludes that starter and declares `logback-classic` directly. With the
-  Commercial auth-provider classpath, a plain JVM fails on the first `LoggerFactory` call:
-  Logback's service loader picks Spring Boot's `RootLogLevelConfigurator`, which does not
-  implement the `Configurator.configure(LoggerContext)` method of the Logback version the
-  plugin ships, so `StaticLoggerBinder` throws `AbstractMethodError`. The same check passes
-  on the Open Source classpath. Whether the broker's PF4J class loader hits it depends on
-  which Logback it resolves first — test a Commercial ZIP in a real BifroMQ before release,
-  or port the Open Source exclusion.
+- `pluginId` 是 JVM 全局属性,之后任何重配置都解析成最后加载的插件。
+- `scan="true"`(30 秒):改一个插件的 `logback.xml` 会 reset 整个 context,日志可能跑到别的插件目录;若是 broker 的 context,连 broker 日志配置一起丢。
+- 若与 broker 共享:插件配置把 `com.baidu.bifromq` 设为 `WARN` 且无 appender(等于静音)、root 设为 `WARN`,四个插件叠加重复 appender。
+- 每条 `INFO` 写 `trace.log`、`debug.log` 和两次 `info.log`,root 那路是**在调用线程同步写**(`report()`、`auth()`、`provide()`、`hasResource()`
+  都是 broker 线程)。`ASYNC_TRACE` 队列 8192 满了会阻塞调用方。
+- 各插件父 POM 固定 `slf4j.version` / `logback.version`,又另管一份 `slf4j-api` 2.0.16,以构建出的 `lib/` 为准。
+- 商业版 auth ZIP 经 `thinglinks-core` 带进 Spring Boot 日志装配,普通 JVM 里首次 `LoggerFactory` 调用即抛 `AbstractMethodError`
+  (`RootLogLevelConfigurator`)。开源版 1.5.0 已排除并直接声明 `logback-classic`。**发布商业版前在真实 BifroMQ 里测,或移植该排除。**
 
-## Target State (Not Implemented)
+改造方向(都未实现):每插件只配一个自己的 context、`pluginId` 改为 context 属性、生产关 `scan`、删死代码、和 broker 日志一起四插件联测。
 
-A logging redesign should, and none of this is current behaviour:
+## 不得写进日志的内容
 
-- configure exactly one context per plugin and never reset a context the plugin does not own;
-- pass `pluginId` as a context property instead of a system property;
-- disable `scan` in production, or accept its reset semantics explicitly;
-- delete the dead private `LoggerContext` or actually bind loggers to it;
-- remove the root-additivity duplication and choose `neverBlock` / discard policies on purpose;
-- be tested with broker logs plus all four plugins loaded together.
+改到日志或做评审时逐项检查,已有的一并删掉:
 
-## Sensitive Data
+- 完整 `PluginConfig`(事件插件的含 SASL JAAS 密码)和 `conf/config.yaml` 原文。
+- 客户端证书、`attrsMap`(设备信息与 ACL 规则)、增强认证数据。
 
-Never log:
+事件插件会把 `aclRule` 放进 Kafka 消息体,相关 topic 按敏感数据管理。
 
-- complete `config.yaml`, `standalone.yml` or `PluginConfig` objects;
-- MQTT password, client certificate, token or complete auth response;
-- complete `ClientInfo` metadata or ACL request payload;
-- Kafka SASL JAAS configuration.
+## 热路径
 
-Current violations to remove, not copy:
+逐次 `INFO` 的有:`report()` 及 worker 内最多 4 次、`hasResource()`、`provide()` 的 `DebugModeEnabled` 分支、每次 `auth()`。
+改到这些代码时降到 `DEBUG` 或采样指标。
 
-- each entry class prints `conf/config.yaml` at `INFO` (today only `pluginName`, but anything
-  an operator adds there is printed);
-- each context's `getPluginConfig()` prints the full `PluginConfig` as JSON at `INFO`, and
-  every provider constructor calls it — for the event collector this includes the SASL JAAS
-  string with its password;
-- the auth provider prints the full client certificate, `attrsMap` (device info and ACL
-  rules) and raw enhanced-auth data;
-- the event collector puts `aclRule` into every client-event and `DISTED` Kafka body.
+---
 
-Neither edition has a logging-security gate script; review these by reading the code.
-
-## Hot Paths
-
-- Per-call `INFO` logs today: `report()` once on the broker thread plus up to four times per
-  event in the worker; `hasResource()` per call; `DebugModeEnabled` in `provide()` per call;
-  `auth()` per connect. With the appender fan-out above each line is synchronous file I/O, so
-  move them to `DEBUG`/`TRACE` or sampled metrics when touching these paths.
-- Keep ACL HTTP asynchronous and ACL metadata matching on `auth-worker`, remembering its
-  `CallerRunsPolicy` under saturation.
-- Keep setting and throttling callbacks in memory and bounded in time.
-- Treat the event queue as unbounded until code adds a capacity and an explicit rejection or
-  backpressure policy.
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版),官网比对 2026-12-22。
