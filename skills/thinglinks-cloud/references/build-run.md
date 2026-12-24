@@ -45,11 +45,6 @@ IDE 起了服务后用 Swagger / Postman 直打服务端口得到 **403「请通
 - util 的 `LampJacksonModule`、`SnowflakeIdUtil`、`MqttTopicMatcher`、`HttpServiceHeaderInterceptor` 是全局行为,改动影响所有下游。
 - 新增对外接口 → 资源维护登记并写进升级脚本。
 
-## 提交规范(团队约定,代码仓无对应文件)
-
-- **不自动 commit**:改完先展示,等分批指令;「继续 / 完成」不等于授权。
-- `type(scope): 描述` + 正文,**不加** `Co-Authored-By`。
-- 代码里不写任务规划标记(v7 / P1 / `@since vX PY`);注释只写长期有用的设计理由和约束,不写验证过程、事故经过、变更史、需求编号(「原先 X 导致 Y」改成「不能 X,否则 Y」)。
-- README / 注释不用 `§`(引用 RFC 章节例外)。移动目录用 `git mv`。
+注释、验证和提交的要求见 [coding-rules.md](coding-rules.md)。
 
 > 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(两版);官网比对 2026-12-22。

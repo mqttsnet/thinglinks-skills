@@ -16,7 +16,7 @@
 ## 容易误判的点
 
 - **没有时间窗**:验签不看 `timeStamp` 新旧,可重放;需要防重放自己校验时间偏差或按 `mid` 去重。比对用 `String.equals`。
-- **`dataSign` 空串跳过验签**(签名也不覆盖 dataBody);强制验签的入口要先拒空串。
+- **`dataSign`** 由 `timeStamp` 和 `signKey` 算出,用来确认身份,不是报文完整性校验;验签入口必须要求它非空,保护内容用 `cipherFlag` 加密。
 - `validateProtocolData` 不兜底:`head` 缺 `mid` / `timeStamp` / `cipherFlag` 抛 `NullPointerException` 而不是返回 false。
 - `cipherFlag` 不在 0–2 时按明文处理。空白 dataBody 加解密直接返回 `""`。
 - AES 失败抛异常;**SM4 helper 失败返回空串**,协议入口要拒绝空结果。

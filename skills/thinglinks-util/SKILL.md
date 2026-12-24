@@ -34,6 +34,7 @@ description: >
 2. 下游要用到本地改动必须从根工程 `mvn install`。版本号不变时,行为对不上先重装 util。
 3. 版本只用脚本改,见 [build-release](references/build-release.md)。
 4. util 仓的代码注释和测试名里不能写"商业版 / 开源版 / `*-pro`",`mvn validate` 会失败。
+5. 缓存键、异步上下文、字段注释和提交等硬性要求与 cloud 相同,见 [coding-rules](../thinglinks-cloud/references/coding-rules.md)。
 
 ## 容易写错的地方
 
@@ -43,7 +44,7 @@ description: >
 - List 缓存只用 `getOrLoadList` / `hGetOrLoadList`,同一个 key 不混用单对象 API。
 - `incr` 在开发分支上不再续期,`incrBy` / `decr` 仍会;已发布的 1.4.0 / 1.0.8 两者都续期。
 - `ENC@` 字段解不开只能抛错,不能回退明文。
-- `dataSign` 不覆盖 dataBody,空串会跳过验签。
+- `dataSign` 用来确认身份,不是报文完整性校验;保护内容用 `cipherFlag` 加密。验签入口必须要求它非空。
 - `restTemplate` 不透传租户和用户,调内部服务用 HTTP Interface。连接池默认 `LAX`,此时 `max-connections` 不生效。
 - `ContextUtil` 是普通 `ThreadLocal`:`@Async` 和线程池都不带租户,用 `ContextAwareExecutor`。
 - Controller 必须自己返回 `R`;业务异常是 HTTP 400。
