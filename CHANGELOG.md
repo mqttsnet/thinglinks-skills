@@ -4,6 +4,14 @@ Notable changes to the ThingLinks skills. Format loosely follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-24
+
+### Added
+- `thinglinks-cloud`: `references/coding-rules.md` — one page of hard backend rules (cache and lock keys, schema changes in two places, tenant context, API registration, field comments, verification and commits), checked against both editions. The cloud entry page asks agents to read it before changing code; `thinglinks-util` and `thinglinks-workspace` link to it, and `thinglinks-web` points to the official frontend standards.
+
+### Changed
+- `thinglinks-util` / `thinglinks-cloud`: signature notes for `dataSign` and HTTP inbound data sources are written as requirements.
+
 ## [0.2.0] — 2026-12-24
 
 ### Added

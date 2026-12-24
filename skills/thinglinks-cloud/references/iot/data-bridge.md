@@ -52,7 +52,7 @@
 | `RAW_INSERT` | link `saveDeviceAction`(`action_type=BRIDGE_INBOUND`,message 截 4000 字) |
 | `RULE_TRIGGER` | rule `triggerRulePolicy`;需顶层 `triggerRuleIdentification` 或 `triggerRuleId`;失败不重投 |
 
-- **HTTP 入站验签**:数据源 `credential_json` 配了 `secretKey` 时校验 `X-Signature = hex(HMAC_SHA256(X-Timestamp + body))`,±5 分钟;**未配则不验签**(地址走网关 `anyUser`,无需令牌)。
+- **HTTP 入站验签**:数据源必须在 `credential_json` 配 `secretKey`,平台据此校验 `X-Signature = hex(HMAC_SHA256(X-Timestamp + body))`,±5 分钟。
 - 启停经 Redis 频道 `bridge:subscription:changed` 广播,每个 rule 节点各起一份;MQTT 源默认 clientId = 固定前缀 + sourceCode,多副本会互踢。
 - 重启只恢复 `thinglinks.bridge.bootstrap.tenant-ids`(默认 `1`)里的租户。
 

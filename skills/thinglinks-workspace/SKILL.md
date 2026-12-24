@@ -100,7 +100,7 @@ git fetch origin && git merge-base --is-ancestor <分支或提交> origin/<开�
 - 不要为了先跑起来把示例密钥换成固定串提交:`THINGLINKS_INTERNAL_AUTH_SECRET`(商业版)缺失、短于 32 字符或仍是占位值时服务拒绝启动;`XXL_JOB_ACCESS_TOKEN` 为空时执行器拒绝启动,且要与调度中心一致。
 - **本地环境值不提交**:cloud `src/main/filters/config-dev.properties`、前端 `.env.development` 只保留默认值。
 - 前端只用 pnpm,`pnpm-lock.yaml` 入库。
-- 提交信息用 `type(scope): 中文描述`;移动或改名用 `git mv` 单独成笔。
+- 后端的注释、验证和提交要求见 cloud 的 [coding-rules](../thinglinks-cloud/references/coding-rules.md);移动或改名用 `git mv` 单独成笔。
 
 ## References Index
 
