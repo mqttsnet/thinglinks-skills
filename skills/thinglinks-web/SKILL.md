@@ -15,6 +15,8 @@ description: >
 
 开源版 `thinglinks/thinglinks-web` 与商业版 `thinglinks-web-pro` 的 `src/` 几乎一致,差异见 [project-structure](references/project-structure.md)。
 
+**改代码前先读[通用规则](../thinglinks-cloud/references/coding-rules.md#通用规则)和官网[前端开发规范](https://thinglinks.mqttsnet.com/develop/frontend/standards.md)**。
+
 ## 先查官网
 
 步骤和用法官网已写全,直接读下面的页面(都是 Markdown)。这里只写官网没有的代码细节;两者不一致时以当前源码为准。
@@ -37,7 +39,6 @@ description: >
 - 规则脚本保存要求当前企业在运营名单内,在线调试还要部署开关(默认关)。按钮能显示不代表能用。
 - 只在模板里用、没在入口按名 import 的 antd 组件,**生产构建会被摇掉**,dev 正常。
 - 所有 `VITE_*` 都是浏览器公开值,不能放机密。版本、包名、授权只改 `.thinglinks-product.env`。
-- 硬性要求以官网[前端开发规范](https://thinglinks.mqttsnet.com/develop/frontend/standards.md)为准,改代码前先读。
 - 文案必须写 `zh-CN` 和 `en-US`,模块已有 `ja` 时一起补;源码里不写"开源版 / 商业版"字样,构建检查会拒绝。
 - 播放地址只用后端给的,经 `resolvePlayUrl` 选取,不改写。
 - 协议总线手工发消息的测试页已删除,不要加回。

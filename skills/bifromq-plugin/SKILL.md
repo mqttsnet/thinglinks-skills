@@ -14,6 +14,8 @@ description: >
 四个 PF4J 插件,对应 BifroMQ 3.3.5。两版代码基本相同,差异在版本、授权文件、auth 插件的日志依赖和 `DISTED` 的处理。
 商业版开发分支另有面向 BifroMQ 4.0.1 的 `bifromq-platform-plugin` 与 `bifromq-guard-plugin`,本 skill 还没有覆盖,以仓内 README 和源码为准。
 
+**改代码前先读[通用规则](../thinglinks-cloud/references/coding-rules.md#通用规则)**。
+
 > 先查官网(页面都是 Markdown):[插件开发](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md) ·
 > [部署 MQTT 服务](https://thinglinks.mqttsnet.com/deploy/bifromq.md) ·
 > [Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md) ·

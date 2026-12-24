@@ -16,7 +16,7 @@ description: >
 
 开源版 1.5.0 与商业版 1.0.9 的源码几乎一致;开源版 1.4.x 仍是 OpenFeign + JDK 17。两版差异见 [`thinglinks-workspace`](../thinglinks-workspace/SKILL.md)。
 
-**改代码前先读 [coding-rules.md](references/coding-rules.md)**:缓存键、改表、租户上下文、接口登记、注释和提交的硬性要求,一页。
+**改代码前先读 [coding-rules.md](references/coding-rules.md)**:配置默认不加、先做最简单通用的,以及缓存键、改表、租户上下文、接口登记和提交的硬性要求。
 
 ## 先查官网,再看这里
 
@@ -107,7 +107,7 @@ description: >
 | [product-configuration.md](references/system/product-configuration.md) | 产品清单、渲染、跨版本同步、MQ 路由 | 改版本号或授权 |
 | [internal-api-governance.md](references/security/internal-api-governance.md) | `/inner` 规则、服务间签名、403 排查 | 服务间 403,迁接口 |
 | [tdengine-script-hardening.md](references/security/tdengine-script-hardening.md) | 时序 SQL、错误收口、脚本执行治理 | 改 SQL 或脚本执行 |
-| [coding-rules.md](references/coding-rules.md) | 后端硬性规范:缓存与锁、数据库、多租户、接口权限、编码、提交 | 改任何后端代码之前 |
+| [coding-rules.md](references/coding-rules.md) | 开发硬性规范:通用规则(配置、方案、验证、提交)与后端规则(缓存、数据库、租户、权限、编码) | 改任何代码之前 |
 | [build-run.md](references/build-run.md) | 源码树、构建、两版启动差异、跨仓库联动 | 编译与本地启动 |
 
 ### 视频
