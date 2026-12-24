@@ -18,6 +18,8 @@ description: >
 
 帮助用户把现场设备接入 ThingLinks，并沿证据定位故障、完成配置与维护。先解决用户当前卡住的一步，再按需展开协议或源码细节。
 
+**修改 Edge 源码前先读[通用规则](../thinglinks-cloud/references/coding-rules.md#通用规则)**；接入和排障不需要。
+
 > Edge 官网目前只有一页[概览](https://thinglinks.mqttsnet.com/develop/access/edge.md)，细节以本 skill 与 Edge 仓 `docs/` 为准。Cloud 侧的概念和控制台操作查官网[总目录](https://thinglinks.mqttsnet.com/llms.txt)，页面地址加 `.md` 可直接读。
 
 ## 工作方式
