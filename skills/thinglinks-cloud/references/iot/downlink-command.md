@@ -27,7 +27,17 @@
 - ⚠️ 经 ThingLinks Edge 的子设备命令要 Edge 1.0.2 及以后,见 [edge-integration.md](edge-integration.md)「命令下发与回执:按 Edge 构建判读」。
 - 自定义报文(`sendMqttCustomMessage`)带 `deviceIdentification` 时也落一条 `commandType=0` 记录。
 
-## ⚠️ OTA 命令是独立发送路径
+## 商业版 1.0.9:统一发送与命令回执(BifroMQ 4.x)
+
+命令、OTA 升级指令和读取版本都经 link 的 `DeviceDownlinkSender`(`device/service/support`):换成父网关 → 编码 → `DeviceDownlinkFacade` → 重试。
+
+- 设备上线不到 1 秒时先等满 1 秒;`/pub` 返回 `NO_MATCH`(没有订阅者)时在 1 秒内重试几次,仍没有才算失败。
+- 命令编号放请求头 `client_meta_commandid`(必须小写)。回执经 `mqtt.downlink.receipt.topic` → mqs `CommandReceiptConsumer` → `applyCommandReceipts`,写到命令记录的 `receipt_status`:`DELIVERED` 设备已确认,`PUSHED` 已发出(QoS 0),`FAILED` 没有送达。
+- `status` 的 `SUCCESS` 仍只表示消息服务已接收;送没送到看 `receipt_status`。
+- 同一条命令可能先 `FAILED` 后 `DELIVERED`,以 `DELIVERED` 为准;原因是 `NO_RECEIVER` 时等 2 秒再决定是否重发。
+- 要先保存命令记录再发送,回执可能比发送接口更早返回。
+
+## ⚠️ OTA 命令是独立发送路径(开源版 1.5.0)
 
 `OtaTaskExecutionHandler.sendOtaUpgradeCommand` **没接** `DeviceDownlinkFacade`:
 
@@ -40,4 +50,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 link / mqs / broker 一致,差异只有内部签名),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-24(商业版统一发送与回执,`97e66b36c`),其余代码核对 2026-12-19;官网比对 2026-12-22。

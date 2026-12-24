@@ -1,5 +1,7 @@
 # Setting 与资源限流
 
+**只适用于开源版(BifroMQ 3.3.5)**;商业版看 [v4](../v4/plugin.md)。
+
 > 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
 两个回调都在 broker 同步路径上,只能读内存。
@@ -33,4 +35,4 @@ SPI 包是 `com.bifromq.plugin.resourcethrottler`(没有 `baidu`)。`hasResource
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 Java 源码相同,范围对照 3.3.5 SPI),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(开源版,范围对照 3.3.5 SPI),官网比对 2026-12-22。

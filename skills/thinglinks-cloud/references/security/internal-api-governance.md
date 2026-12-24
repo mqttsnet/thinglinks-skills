@@ -41,7 +41,7 @@
 ### 外部系统必须经网关
 
 签名只发给平台服务,所以**所有外部 HTTP 调用方都要打到网关**(18760),配成服务端口就会 403:
-BifroMQ 认证/ACL 插件(`config.yaml` 默认 `baseUrl: http://127.0.0.1:18760` + `/link/anyTenant/deviceOpen/clientConnectionAuthentication|clientAclValidation`)、ZLM Hook
+BifroMQ 插件(`baseUrl` 填网关,接口在 `/link/anyTenant/deviceOpen/` 下)、ZLM Hook
 (`VIDEO_HOOK_DOMAIN_PREFIX` 默认指向网关 `/video/anyTenant/zlmHook/...`)、Edge、第三方 webhook、监控探活以外的脚本。
 
 ### 403「请通过网关访问」排查

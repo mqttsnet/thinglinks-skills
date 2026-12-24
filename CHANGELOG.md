@@ -4,6 +4,14 @@ Notable changes to the ThingLinks skills. Format loosely follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- `bifromq-plugin`: `references/v4/plugin.md` and `references/v4/deploy.md` for the Commercial plugins on BifroMQ 4.0.1 — one platform plugin plus a guard plugin, authentication verdicts and reject reasons, the three ACL modes, per-message uplink records and command receipts, cluster-wide tenant quotas, the Nginx entry, deployment requirements, upgrading from 3.x, and node status messages.
+- `thinglinks-cloud`: the Commercial side of BifroMQ 4.x — `DeviceDownlinkSender` and command receipts, duplicate-uplink filtering, the shared token and reject reasons, `MqttAclMatcher`, and disconnecting devices one by one.
+
+### Changed
+- `bifromq-plugin`: the entry page splits by version first. The 3.3.5 pages moved to `references/v3/` and now apply to the Open Source edition only.
+- `thinglinks-workspace` / `thinglinks-util`: the two editions run different BifroMQ versions; the Commercial plugins no longer depend on util.
+
 ## [0.2.2] — 2026-12-24
 
 ### Changed

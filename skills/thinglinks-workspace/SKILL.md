@@ -63,7 +63,7 @@ description: >
 两版仍不一致的:
 
 - 服务间签名(`X-Thinglinks-Internal-Auth`)与 Groovy 类型白名单是商业版的实现;开源版靠网络隔离,服务端口只在内网开放。
-- BifroMQ 认证插件排除 Spring Boot 日志装配:开源版 1.5.0 已改,商业版没有。
+- **BifroMQ 版本不同**:商业版 4.0.1(平台插件加守护插件),开源版 3.3.5(四个独立插件),代码、配置、部署和 Kafka 消息都不能互相照抄,见 [`bifromq-plugin`](../bifromq-plugin/SKILL.md)。与之配套的命令回执、连接诊断、运行指标和租户 MQTT 额度也只有商业版有。
 - 其余比较同名文件或看两边 `git log`,不凭版本号推断某个修复在不在。
 
 ### 某个修复合入了没有
@@ -83,7 +83,7 @@ git fetch origin && git merge-base --is-ancestor <分支或提交> origin/<开�
 
 - **改版本只用脚本**,不手改 pom `<revision>` 或 package.json。开源版在根目录执行 `scripts/bump-version.sh <版本>`,它逐个调用六个组件的产品配置工具,任一步失败就全部回滚;`check` 只校验。
 - 商业版没有总脚本:Java 仓用 `scripts/product-config.sh`(cloud 是 `set-component-version`,util / job / bifromq 是 `set-version`),前端仓用 `node scripts/product-config.mjs set-version`。
-- util 依赖版本由每个消费组件各自声明(`THINGLINKS_UTIL_VERSION`,用 `set-util-version` 改)。商业版先发布 util 再改消费方。回答"用的哪个 util"要说清版本线和组件。
+- util 依赖版本由每个消费组件各自声明(`THINGLINKS_UTIL_VERSION`,用 `set-util-version` 改)。商业版先发布 util 再改消费方;商业版的 BifroMQ 插件不依赖 util,它清单里的这一项只供多仓统一升级时核对。回答"用的哪个 util"要说清版本线和组件。
 - 根 `CHANGELOG.md` 只做索引,每个版本一个英文文件 `changelogs/v{X.Y.Z}.md`(Added / Changed / Fixed / Removed);子项目不放独立 CHANGELOG。
 
 ## 4. 授权与治理文件

@@ -1,5 +1,7 @@
 # 运行配置与部署
 
+**只适用于开源版(BifroMQ 3.3.5)**;商业版看 [v4](../v4/plugin.md)。
+
 > 官网:[部署 MQTT 服务](https://thinglinks.mqttsnet.com/deploy/bifromq.md)、[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
 ## 配置实际从哪读(各插件 `ConfigUtil.getPluginConfig()`)
@@ -21,9 +23,9 @@ ZIP 里的 `conf/config.yaml` 从不被 `ConfigUtil` 读取,只在启动时按�
 
 ## 注册与运行
 
-- 三个 FQN 写进 `standalone.yml`(见官网部署页或 `../assets/standalone-register.yml`)。事件插件**没有 FQN 键**,BifroMQ 加载找到的全部
+- 三个 FQN 写进 `standalone.yml`(见官网部署页或 `../../assets/standalone-register.yml`)。事件插件**没有 FQN 键**,BifroMQ 加载找到的全部
   `IEventCollector`(依据插件 README,需对照 3.3.5 验证)。
-- JVM 版本不低于 `.thinglinks-product.env` 的 `THINGLINKS_JAVA_VERSION`(商业版与开源版 1.5.0 为 25,开源版 1.4.x 为 17)。
+- JVM 版本不低于 `.thinglinks-product.env` 的 `THINGLINKS_JAVA_VERSION`(1.5.0 为 25,1.4.x 为 17)。
 - 插件日志目录:`conf/logback.xml` 写的是 `${LOG_DIR:-/var/log/bifromq/plugins}/<pluginId>/`。官网写 `logs/<插件标识>/`,
   两处都找一下;`pluginId` 可能串目录,见 [runtime-safety](runtime-safety.md)。
 
@@ -36,4 +38,4 @@ ZIP 里的 `conf/config.yaml` 从不被 `ConfigUtil` 读取,只在启动时按�
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 `ConfigUtil`、`logback.xml`),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(开源版 `ConfigUtil`、`logback.xml`),官网比对 2026-12-22。

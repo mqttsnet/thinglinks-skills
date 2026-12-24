@@ -1,4 +1,5 @@
-# BifroMQ standalone.yml - register ThingLinks plugins for BifroMQ 3.3.5.
+# BifroMQ standalone.yml - register the Open Source ThingLinks plugins for BifroMQ 3.3.5 only.
+# Commercial (BifroMQ 4.x): use bifromq-platform-plugin/deploy/standalone.yml in its repository instead.
 #
 # Build and inspect the four ZIPs (unzip -l), extract them into the BifroMQ plugin
 # directory, register the FQNs below, then restart BifroMQ.

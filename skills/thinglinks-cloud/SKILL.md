@@ -37,7 +37,7 @@ description: >
 ## 主链路
 
 - **上行**:设备 → BifroMQ 插件 → Kafka → `*KafkaInboundConsumer` → `BusPipelineDispatcher` → `DevicePublishProcessor` → 规则脚本 `InboundScriptTransformer` → `TopicHandlerFactory` → handler → `DeviceDataProcessingService` 落库与影子。
-- **下行**:业务层 `buildCommandMessage` → `DeviceDownlinkFacade.dispatch` → 按协议选 MQTT / WebSocket 发送。子设备命令发给父网关;OTA 不走这个 Facade。
+- **下行**:业务层 `buildCommandMessage` → `DeviceDownlinkFacade.dispatch` → 按协议选 MQTT / WebSocket 发送。子设备命令发给父网关;开源版的 OTA 不走这个 Facade。
 - **请求**:网关校验会话、重建身份头 → 服务只信网关的头 → 按租户切库。
 - **视频**是独立平台,不走设备消息总线。
 
@@ -74,7 +74,7 @@ description: >
 | [uplink-pipeline.md](references/iot/uplink-pipeline.md) | 上行类链路、失败语义、丢消息、`TopicHandler` 与扩展点 | 上行丢数据,写私有 topic 处理器 |
 | [device-access.md](references/iot/device-access.md) | 鉴权接口与签名、凭证来源、上行归属校验 | 设备连不上,接鉴权 |
 | [protocol-envelope.md](references/iot/protocol-envelope.md) | 信封编解码与序列化陷阱 | 拼信封,验签或类型转换报错 |
-| [downlink-command.md](references/iot/downlink-command.md) | 下行 Facade 与派发、子设备接收方、命令关联、OTA 独立路径 | 命令下发改造或排障 |
+| [downlink-command.md](references/iot/downlink-command.md) | 下行 Facade 与派发、子设备接收方、命令关联与回执、OTA 发送路径 | 命令下发改造或排障 |
 | [ws-downlink-broadcast.md](references/iot/ws-downlink-broadcast.md) | WebSocket 会话、多节点定向投递、Redis 键 | WS 设备下行收不到 |
 | [rule-script.md](references/iot/rule-script.md) | 执行链路、缓存桶、沙箱两版差异、失败日志、保存与调试权限 | 脚本不生效或报错 |
 | [scene-linkage.md](references/iot/scene-linkage.md) | 触发索引与缓存、五道闸代码点、旧版缺陷绕过、当前限制 | 联动不触发,改规则引擎 |

@@ -1,5 +1,7 @@
 # 认证与 ACL
 
+**只适用于开源版(BifroMQ 3.3.5)**;商业版看 [v4](../v4/plugin.md)。
+
 > 官网:[Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md)、[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
 类 `BifromqAuthProviderPluginAuthProvider`(BifroMQ 3.3.5 `IAuthProvider`):`auth(MQTT3AuthData)`、`auth(MQTT5AuthData)`、
@@ -40,4 +42,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(`bifromq-plugin-pro` `feature/2026.12-feature-syncCode`、开源版 `feature/202612_v1.5`),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(开源版 `feature/202612_v1.5`),官网比对 2026-12-22。

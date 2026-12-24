@@ -1,5 +1,7 @@
 # 构建与发行
 
+**只适用于开源版(BifroMQ 3.3.5)**;商业版看 [v4](../v4/plugin.md)。
+
 > 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)、[编译、打包与发布](https://thinglinks.mqttsnet.com/develop/engineering/release.md)。本篇只写官网没有的代码细节。
 
 ## product-config.sh
@@ -31,8 +33,8 @@ for zip in "$REPO_ROOT"/bifromq-*-plugin/target/*.zip; do unzip -l "$zip"; done
 
 - `conf/` 下只应有 `config.yaml`、`logback.xml`(`conf/**/*` 全部会被打进去,别放环境配置或凭据)。
 - `lib/` 里 SLF4J / Logback(auth 还有 Spring Boot)版本符合预期。
-- `LICENSE` / `NOTICE`:只有开源版 1.5.0 打进 ZIP,商业版不带。
+- `LICENSE` / `NOTICE`:1.5.0 起打进 ZIP。
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版脚本与 assembly),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(开源版脚本与 assembly),官网比对 2026-12-22。

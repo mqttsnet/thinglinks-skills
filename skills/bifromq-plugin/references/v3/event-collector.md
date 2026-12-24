@@ -1,5 +1,7 @@
 # 事件采集
 
+**只适用于开源版(BifroMQ 3.3.5)**;商业版看 [v4](../v4/plugin.md)。
+
 > 官网:[消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)、[消费设备事件](https://thinglinks.mqttsnet.com/develop/integration/device-event.md)、[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
 `BifromqEventCollectorPluginEventProvider implements IEventCollector`。
@@ -17,8 +19,7 @@
 
 ## ⚠️ `DISTED` 带多条消息
 
-- **开源版 1.5.0**:处理器把一次 `Disted` 事件的多条消息写进同一个 `HashMap`,只发出内容不确定的一条,**其余上行丢失**。
-- **商业版 1.0.9**:`AbstractEventProcessor.buildEventDataList` 允许一个事件发多条,`DistedEventProcessor` 按消息逐条顺序发,多条记录共享 `reqId`。
+处理器把一次 `Disted` 事件的多条消息写进同一个 `HashMap`,只发出内容不确定的一条,**其余上行丢失**。
 
 `payload`(Base64)和 `payloadHex` 各带一份。
 
@@ -42,4 +43,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 Java 源码相同),`DistedEventProcessor` 与合入状态 2026-12-22 复查。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(开源版 `feature/202612_v1.5`)。

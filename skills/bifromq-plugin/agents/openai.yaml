@@ -1,4 +1,4 @@
 interface:
   display_name: "ThingLinks BifroMQ Plugins"
-  short_description: "Develop and review ThingLinks BifroMQ broker plugins safely"
-  default_prompt: "Use $bifromq-plugin to guide a safe change in the ThingLinks BifroMQ plugins."
+  short_description: "Develop, deploy and troubleshoot ThingLinks BifroMQ plugins (Commercial 4.0.1, Open Source 3.3.5)"
+  default_prompt: "Use $bifromq-plugin to guide a safe change in the ThingLinks BifroMQ plugins; check which BifroMQ version the repo targets first."

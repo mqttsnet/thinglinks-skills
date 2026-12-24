@@ -10,7 +10,9 @@
 
 - 认证:`authClient` 先比账号密码,再按设备 `certSerialNumber` 查 `ISSUED` 记录,`CertificateVerifierUtil.verify` 查有效期 → 签发者 DN → CA 公钥验签;不做证书链、不查 CRL。原因看 link 日志 `[Cert] ...`。
 - 可用 CA 只来自 `importPemCertificate`;序列号(`CertSerialNumberUtil.getOpenSSLSerial`)存成 32 位大写十六进制左补零,设备字段须一字不差。签名算法只认 `SHA256withRSA`。基础 CRUD 新增的记录是 `PENDING`,`issueCertificate` 没有对外接口,不能参与认证。
-- 吊销 `PUT revoke/{id}` 发 `CaRevokedEvent` 清设备缓存;在线连接不踢,用 `DELETE /deviceAction/disconnect/{deviceIdentification}`。先看 `GET impact/{id}`。
+- 吊销 `PUT revoke/{id}` 发 `CaRevokedEvent` 清设备缓存。商业版由 `CaRevokedListener` 断开用这个 CA 的在线设备;开源版不踢在线连接,用 `DELETE /deviceAction/disconnect/{deviceIdentification}`。先看 `GET impact/{id}`。
+- **踢设备下线(商业版)**:走 `DeviceDisconnector`,先 `evictCache` 再 `disconnect`。BifroMQ 的 `/kill` 必须逐个调用,并行时会漏断却仍返回成功,所以断开后要按在线状态复查。请求头带操作人 `client_meta_operator` 和原因 `client_meta_reason`(`DeviceKickReasonEnum`)。
+- 踢线消息的 `kickerType` 为 `MQTT` 表示同一 clientId 用新连接顶替旧连接,**设备仍在线,不能改成离线**(`DeviceKickMessages.replacedByNewConnection`)。
 - `issueClientCert`(官网说当前不能用)的原因:签名私钥固定读 link 主机 `/etc/mqttsnet/thinglinks/ssl/root.privateKey`(`X509Util`),**不是所导入 CA 的私钥**。只有 CA 本身由这把私钥生成时签出的证书才能验过。
 - SSL 测试器 `POST /device/sslTest`(`caSerialNumber` 优先,否则按 `clientIdentifier` 取绑定 CA)步骤 `PARSE_CLIENT_CERT → VALIDITY_CHECK → FIND_CA → CA_STATE_CHECK → ISSUER_MATCH → SIGNATURE_VERIFY`,与真实认证同判据。
 

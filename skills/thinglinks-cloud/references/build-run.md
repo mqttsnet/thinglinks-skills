@@ -40,7 +40,7 @@ IDE 起了服务后用 Swagger / Postman 直打服务端口得到 **403「请通
 
 ## 跨仓库联动
 
-- 改 `DeviceActionTypeEnum`(`thinglinks-common` 的 `common/enums`;link-entity 里同名类已 `@Deprecated`,别改它)→ bifromq-plugin `EventTypeEnum` + 字典 SQL + rule 规则 JSON + mqs README 第 7 节(清单见其第 11 节)。
+- 改 `DeviceActionTypeEnum`(`thinglinks-common` 的 `common/enums`;link-entity 里同名类已 `@Deprecated`,别改它)→ BifroMQ 插件的事件类型 + 字典 SQL + rule 规则 JSON + mqs README 第 7 节(清单见其第 11 节)。
 - 改 Kafka topic / `BridgeMessageEnvelope` 是跨服务与外部消费方的契约,字段只增不改,见官网[消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)。
 - util 的 `LampJacksonModule`、`SnowflakeIdUtil`、`MqttTopicMatcher`、`HttpServiceHeaderInterceptor` 是全局行为,改动影响所有下游。
 - 新增对外接口 → 资源维护登记并写进升级脚本。

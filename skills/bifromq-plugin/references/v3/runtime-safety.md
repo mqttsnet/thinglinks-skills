@@ -1,5 +1,7 @@
 # 运行时与日志安全
 
+**只适用于开源版(BifroMQ 3.3.5)**;商业版看 [v4](../v4/plugin.md)。
+
 > 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
 ## 日志现在怎么装配(四个插件代码相同)
@@ -18,8 +20,7 @@
 - 每条 `INFO` 写 `trace.log`、`debug.log` 和两次 `info.log`,root 那路是**在调用线程同步写**(`report()`、`auth()`、`provide()`、`hasResource()`
   都是 broker 线程)。`ASYNC_TRACE` 队列 8192 满了会阻塞调用方。
 - 各插件父 POM 固定 `slf4j.version` / `logback.version`,又另管一份 `slf4j-api` 2.0.16,以构建出的 `lib/` 为准。
-- 商业版 auth ZIP 经 `thinglinks-core` 带进 Spring Boot 日志装配,普通 JVM 里首次 `LoggerFactory` 调用即抛 `AbstractMethodError`
-  (`RootLogLevelConfigurator`)。开源版 1.5.0 已排除并直接声明 `logback-classic`。**发布商业版前在真实 BifroMQ 里测,或移植该排除。**
+- auth 插件要排除 `thinglinks-core` 带进来的 Spring Boot 日志装配并直接声明 `logback-classic`(1.5.0 已这样做),去掉后首次 `LoggerFactory` 调用会抛 `AbstractMethodError`。
 
 改造方向(都未实现):每插件只配一个自己的 context、`pluginId` 改为 context 属性、生产关 `scan`、删死代码、和 broker 日志一起四插件联测。
 
@@ -39,4 +40,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(开源版),官网比对 2026-12-22。

@@ -6,8 +6,9 @@
 
 ## 鉴权面怎么访问
 
-- BifroMQ 插件调 cloud 的 `/anyTenant/deviceOpen/{clientConnectionAuthentication,clientAclValidation}`,**经网关**加 `/link` 前缀,无 token。连接鉴权的租户取 clientId 的 `@租户` 后缀,ACL 校验取请求体 `tenantId`。网关 context-path `/api` 由 `ContextPathFilter` 剥掉,带不带 `/api` 都能通。
-- 插件默认 `baseUrl: http://127.0.0.1:18760`(网关),两版都不要改成直连 link 端口:商业版服务端口只认网关 / 内部服务签名(`X-Thinglinks-Internal-Auth`),直连会全部 403、设备一台都连不上。见 [../security/internal-api-governance.md](../security/internal-api-governance.md)。
+- BifroMQ 插件**经网关**(加 `/link` 前缀)调 `/anyTenant/deviceOpen/clientConnectionAuthentication`。连接鉴权的租户取 clientId 的 `@租户` 后缀。网关 context-path `/api` 由 `ContextPathFilter` 剥掉,带不带 `/api` 都能通。
+- 商业版请求必须带共享密钥 `X-ThingLinks-Broker-Token`,平台和插件配同一把(`BrokerTokenVerifier`);它还会同步规则和租户参数。开源版 1.5.0 在 ACL 没有适用规则时会调 `clientAclValidation`(租户取请求体 `tenantId`)。
+- 插件的 `baseUrl` 填网关(18760),两版都不要改成直连 link 端口:商业版服务端口只认网关 / 内部服务签名(`X-Thinglinks-Internal-Auth`),直连会全部 403、设备一台都连不上。见 [../security/internal-api-governance.md](../security/internal-api-governance.md)。
 
 ## 凭证从哪来
 
@@ -25,7 +26,8 @@
 `DeviceServiceImpl.authClient`(请求 `DeviceAuthenticationQuery`,响应 `DeviceAuthenticationResultVO`):
 
 - 按 clientId 查设备缓存 → `authMode` 一致 → 状态不在 `DISCONNECTION_STATE_COLLECTION`(未激活 / 已锁定)→ 账号密码 → SSL 时按 `certSerialNumber` 查 CA(见 [device-product-admin.md](device-product-admin.md))。
-- HTTP:通过 200、不通过 403、不支持的 `protocolType` 400、异常 500。插件要 2xx 且 `certificationResult=true`。
+- HTTP:通过 200、不通过 403、不支持的 `protocolType` 400、异常 500。插件要 `certificationResult=true`。
+- 商业版的 403 带 `reason`(`BAD_CREDENTIALS` / `TENANT_DISABLED` / `TENANT_EXPIRED` / `LOGIN_LOCKED`);租户状态在密码校验通过后才查。**平台自己出错必须返回 500,不能返回 403**:设备收到「密码错误」可能不再重试。
 - 认证与 ACL 预加载解耦:ACL 拉取失败降级为空列表,仍算认证通过。
 - 平台不支持 MQTT 5 增强认证,客户端的 CONNECT 不要带 Authentication Method。
 
@@ -45,4 +47,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-24(归属规则),其余代码核对 2026-12-19/20;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-24(归属规则、共享密钥、拒绝原因),其余代码核对 2026-12-19/20;官网比对 2026-12-22。

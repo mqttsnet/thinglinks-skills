@@ -17,7 +17,8 @@
 ## 设备连接与 ACL
 
 - 认证与 ACL 是两件事,先看认证结果 `certificationResult`。`clientId` 形如 `{雪花}@{tenantId}`。
-- 插件默认 `acl.enabled: false`;开启后先用连接时下发的规则匹配,无适用规则才回退 `clientAclValidation`(见 [acl-topic-match.md](acl-topic-match.md))。
+- 开源版插件默认 `acl.enabled: false`;开启后先用连接时下发的规则匹配,无适用规则才回退 `clientAclValidation`。商业版看 `acl.mode`,在插件内存里判断(见 [acl-topic-match.md](acl-topic-match.md))。
+- 商业版设备收到「服务不可用」而不是「密码错误」:平台接口没有给出结论,查网关、link 和两边的共享密钥。被断开、拒绝或限速的原因看 `mqtt.diagnostic.topic` 的连接诊断。
 - 连接阶段 ACL 拉取失败降级为空列表,不否决认证。读 ACL 缓存用 typed-list helper;反序列化异常时回源 DB 并记 key / field。
 - 商业版:插件 `baseUrl` 直连 link 端口会全部 403,设备一台都连不上;指向网关(`:18760`,路径带 `/link`)。
 
@@ -31,7 +32,7 @@
 | WS 发了数据没反应,broker `[ws-acl] 拒绝越权上行` | topic 里的设备段不是本连接设备 |
 | `非法的 TDengine 标识符`,网关数据也没了 | 子设备标识含非法字符,整批进 DLT;换标识(删过的不能复用) |
 | 表不存在 | 超表未建或刚切扩展库引擎:存量产品都要重发版本(见 [device-data.md](device-data.md)) |
-| 高并发偶发丢数据且 mqs 无报错 | 开源版 1.5.0 的 BifroMQ 事件插件遇到 DISTED 多条只报一条,见 [event-collector](../../../bifromq-plugin/references/event-collector.md) |
+| 高并发偶发丢数据且 mqs 无报错 | 开源版 1.5.0 的 BifroMQ 事件插件遇到 DISTED 多条只报一条,见 [event-collector](../../../bifromq-plugin/references/v3/event-collector.md) |
 | 影子部分服务无数据 | `serviceCode` 不在绑定版本(debug `reported service is not present in product model`) |
 | 影子各属性时间对不上 | 影子是逐列最新非空值 |
 | 自定义 handler 不生效 | topic 正则不匹配,或同 topic 被脚本改写 |
