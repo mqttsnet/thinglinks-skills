@@ -37,17 +37,18 @@ This repository collects the official skills for the **[ThingLinks](https://gith
 
 ## 🚀 Install
 
-Via the [Skills CLI](https://skills.sh/) — install only the skills you need:
+Install all skills at once with the [Skills CLI](https://skills.sh/) (needs Node.js). Your agent only reads the ones a task needs:
 
 ```bash
-# Global (-g) — available in all projects; drop -g for the current project only
+# Global; list only the tools you use after -a
+npx -y skills add mqttsnet/thinglinks-skills --skill '*' -g -y -a claude-code codex cursor trae trae-cn
+```
+
+Update them later, or install a single skill:
+
+```bash
+npx -y skills update -g -y
 npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-edge -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-util  -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-web   -g
-npx skills add mqttsnet/thinglinks-skills@bifromq-plugin   -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-workspace -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ```
 
 Once installed, a skill **auto-triggers** in your agent when relevant — e.g. when you mention ThingLinks, rule scripts, device uplink/downlink, thing models, device shadow, gateway/auth/multi-tenant, cache/locks, sensitive-field encryption, Kafka/RocketMQ, GB28181 video, BifroMQ auth/ACL, or the corresponding modules.

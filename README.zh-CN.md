@@ -37,17 +37,18 @@ Agent Skills 是结构化的知识包,为 AI Agent 提供某领域**按需加载
 
 ## 🚀 安装
 
-通过 [Skills CLI](https://skills.sh/),按需安装:
+用 [Skills CLI](https://skills.sh/) 一次装全(需要 Node.js)。装好后 Agent 只读取当前任务需要的部分:
 
 ```bash
-# 全局(-g)所有项目可用;去掉 -g 仅当前项目
+# 全局安装;-a 后面只留你在用的工具
+npx -y skills add mqttsnet/thinglinks-skills --skill '*' -g -y -a claude-code codex cursor trae trae-cn
+```
+
+以后更新,或只装某一个:
+
+```bash
+npx -y skills update -g -y
 npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-edge -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-util  -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-web   -g
-npx skills add mqttsnet/thinglinks-skills@bifromq-plugin   -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-workspace -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ```
 
 装完后,Agent 会在相关场景**自动触发** —— 比如你提到 ThingLinks、规则脚本、设备上行/下行、物模型、设备影子、网关/鉴权/多租户、缓存与锁、敏感字段加密、Kafka/RocketMQ、流媒体/GB28181 或 BifroMQ 认证/ACL 时。

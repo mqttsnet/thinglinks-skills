@@ -37,17 +37,18 @@ Agent Skills は、特定ドメインの **深いオンデマンドコンテキ�
 
 ## 🚀 インストール
 
-[Skills CLI](https://skills.sh/) 経由で、必要な skill だけを:
+[Skills CLI](https://skills.sh/) でまとめてインストールします(Node.js が必要)。エージェントはタスクに必要なものだけを読み込みます:
 
 ```bash
-# グローバル(-g);-g を外すと現在のプロジェクトのみ
+# グローバルにインストール。-a の後ろは使っているツールだけを残す
+npx -y skills add mqttsnet/thinglinks-skills --skill '*' -g -y -a claude-code codex cursor trae trae-cn
+```
+
+更新、または 1 つだけインストールする場合:
+
+```bash
+npx -y skills update -g -y
 npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-edge -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-util  -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-web   -g
-npx skills add mqttsnet/thinglinks-skills@bifromq-plugin   -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-workspace -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ```
 
 インストール後、関連する話題(ThingLinks、規則脚本、設備上行/下行、物モデル、デバイスシャドウ、BifroMQ auth/ACL、`mqs` / `rule` / `link` / `broker` モジュール等)に触れると skill が **自動起動** します。

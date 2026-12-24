@@ -37,17 +37,18 @@ Agent Skills 는 특정 도메인에 대한 **깊고 온디맨드한 컨텍스�
 
 ## 🚀 설치
 
-[Skills CLI](https://skills.sh/) 로 필요한 skill 만:
+[Skills CLI](https://skills.sh/) 로 한 번에 모두 설치합니다(Node.js 필요). 에이전트는 작업에 필요한 것만 읽습니다:
 
 ```bash
-# 전역(-g); -g 를 빼면 현재 프로젝트에만
+# 전역 설치. -a 뒤에는 사용하는 도구만 남기세요
+npx -y skills add mqttsnet/thinglinks-skills --skill '*' -g -y -a claude-code codex cursor trae trae-cn
+```
+
+업데이트하거나 하나만 설치하려면:
+
+```bash
+npx -y skills update -g -y
 npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-edge -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-util  -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-web   -g
-npx skills add mqttsnet/thinglinks-skills@bifromq-plugin   -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-workspace -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ```
 
 설치 후, 관련 주제(ThingLinks, 규칙 스크립트, 디바이스 업/다운링크, 사물 모델, 디바이스 섀도우, BifroMQ auth/ACL, `mqs` / `rule` / `link` / `broker` 모듈 등)를 언급하면 skill 이 **자동 트리거** 됩니다.
