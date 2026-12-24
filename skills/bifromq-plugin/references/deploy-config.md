@@ -1,75 +1,39 @@
-# Runtime Configuration and Deployment
+# 运行配置与部署
 
-## Effective Configuration
+> 官网:[部署 MQTT 服务](https://thinglinks.mqttsnet.com/deploy/bifromq.md)、[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
-Each plugin's `ConfigUtil.getPluginConfig()` (called once from the context constructor)
-loads two sources:
+## 配置实际从哪读(各插件 `ConfigUtil.getPluginConfig()`)
 
-1. `classpath:/config.yaml` — `ConfigUtil.class.getResource("/config.yaml")`, the file at the
-   root of the context JAR (`*-context/src/main/resources/config.yaml`), copied to a temp file
-   when read from a JAR. If it is missing the plugin fails to load.
-2. `./conf/standalone.yml` — `new File("./conf/standalone.yml")`, resolved against the broker
-   JVM's working directory, not the plugin root and not the path given to BifroMQ. Start the
-   broker from the directory that contains `conf/`, or the override is silently skipped.
+1. context JAR 根上的 `classpath:/config.yaml`;缺失则插件加载失败。
+2. `new File("./conf/standalone.yml")`:**相对 broker JVM 的工作目录**,不是插件目录,也不是传给 BifroMQ 的路径。
+   不在含 `conf/` 的目录启动,覆盖被静默跳过。
+3. 只按顶层键整体覆盖,未知属性忽略。`getOverwriteConfig()` 吞掉所有读取和解析错误,写错 YAML 就静默用默认值
+   (认证:ACL 关;事件:Kafka `127.0.0.1:9092`)。部署后要核对实际行为。
 
-Every non-null top-level property of the parsed override replaces the packaged one; it is not
-a recursive deep merge. Unknown YAML properties are ignored on both sides.
-`getOverwriteConfig()` swallows every read and parse error and returns `null`, so a missing
-file, a typo or invalid YAML silently leaves the packaged defaults in force (auth: ACL
-disabled; event: Kafka at `127.0.0.1:9092`). Deployment verification must confirm the
-effective values.
-
-| Plugin | Top-level override key | What an override implies |
+| 插件 | 顶层键 | 注意 |
 | --- | --- | --- |
-| auth | `authProviderConfig` (`auth`, `acl`) | supply both `auth` and `acl`: an omitted one is `null` and the provider constructor throws; omitting `acl.enabled` yields the Java default `true`; omitting `acl.cache` yields the Java `CacheConfig` |
-| event | `eventCollectorConfig` (`kafka.bootstrapServers`, `kafka.producer.*`) | omitted producer fields fall back to the Java production defaults, not to packaged values |
-| setting | `debugModeEnabled`, `maxTopicFiltersPerSub`, `maxTopicFiltersPerInbox`, `msgPubPerSec` | the three integers come from the override or their Java initializers whenever the file parses |
-| throttler | `isEnableHasResource` | parsed, never used |
+| auth | `authProviderConfig` | `auth`、`acl` 缺一个就是 `null`,provider 构造抛异常 |
+| event | `eventCollectorConfig` | 见 [event-collector](event-collector.md) |
+| setting | `debugModeEnabled`、`maxTopicFiltersPerSub` 等四个 | 见 [setting-throttler](setting-throttler.md) |
+| throttler | `isEnableHasResource` | 解析了,从不使用 |
 
-The `conf/config.yaml` shipped in each ZIP contains only `pluginName: <PluginName>`.
-`ConfigUtil` never reads it; the entry class only prints it line by line at `INFO` during
-startup. It is an allowed deployment artifact, not the external override path.
+ZIP 里的 `conf/config.yaml` 从不被 `ConfigUtil` 读取,只在启动时按行打 `INFO`(往里加内容会进日志)。
 
-## Registration
+## 注册与运行
 
-After extracting the four ZIPs (`<plugin>/target/<PluginName>-<version>.zip`) into BifroMQ's
-plugin directory, configure these providers in `conf/standalone.yml`:
+- 三个 FQN 写进 `standalone.yml`(见官网部署页或 `../assets/standalone-register.yml`)。事件插件**没有 FQN 键**,BifroMQ 加载找到的全部
+  `IEventCollector`(依据插件 README,需对照 3.3.5 验证)。
+- JVM 版本不低于 `.thinglinks-product.env` 的 `THINGLINKS_JAVA_VERSION`(商业版与开源版 1.5.0 为 25,开源版 1.4.x 为 17)。
+- 插件日志目录:`conf/logback.xml` 写的是 `${LOG_DIR:-/var/log/bifromq/plugins}/<pluginId>/`。官网写 `logs/<插件标识>/`,
+  两处都找一下;`pluginId` 可能串目录,见 [runtime-safety](runtime-safety.md)。
 
-```yaml
-authProviderFQN: com.mqttsnet.thinglinks.BifromqAuthProviderPluginAuthProvider
-settingProviderFQN: com.mqttsnet.thinglinks.BifromqSettingProviderPluginSettingProvider
-resourceThrottlerFQN: com.mqttsnet.thinglinks.BifromqResourceThrottlerPluginResourceThrottlerProvider
-```
+## 部署后检查
 
-The event collector has no FQN key: per the plugin README, BifroMQ loads every
-`IEventCollector` extension it finds (verify against the BifroMQ 3.3.5 documentation). Keep
-the required JVM flag:
+- broker 日志确认生效的认证提供者是本插件;`authProviderFQN` 缺失或插件构造失败时不能落到放行默认(需对照 3.3.5 验证)。
+- ACL 开关和租户白名单是有意为之;MQTT 5 增强认证被拒(见 [auth-acl](auth-acl.md))。
+- context 会把完整配置(含 JAAS)打进日志,限制日志访问权限。
+- 运行环境里不要混入 4.x 的 `org.apache.bifromq.*` 类;连接、发布、订阅、`PING_REQ` 事件各冒烟一次。
 
-```text
--Dsetting_provide_init_value=true
-```
+---
 
-The broker JVM must be at least `THINGLINKS_JAVA_VERSION` from `.thinglinks-product.env`
-(25 for the Commercial edition and for Open Source 1.5.0; 17 for Open Source 1.4.x), or PF4J
-cannot load the plugin classes. Plugin IDs come from each build module's `plugin.id`
-(`bifromq-auth-provider-plugin`, `bifromq-event-collector-plugin`,
-`bifromq-setting-provider-plugin`, `bifromq-resource-throttler-plugin`); logs default to
-`${LOG_DIR:-/var/log/bifromq/plugins}/<pluginId>/`, subject to the `pluginId` caveat in the
-runtime safety reference.
-
-## Deployment Checks
-
-- The authentication and ACL endpoints resolve from the complete `authProviderConfig`
-  section expected by `PluginConfig`.
-- ACL is enabled or disabled intentionally; allowlisted tenants are reviewed.
-- The broker log shows `BifromqAuthProviderPluginAuthProvider` as the active auth provider.
-  Verify against BifroMQ 3.3.5 what happens when `authProviderFQN` is missing or the
-  extension fails to construct; it must not leave the broker on a permissive default.
-- An MQTT 5 client using enhanced authentication (an Authentication Method) is rejected —
-  see the `extendedAuth` warning in the authentication reference.
-- Kafka bootstrap and optional SASL fields are present. The context currently logs the full
-  configuration including the JAAS string, so restrict log access until that is removed.
-- All four plugins load, and no 4.x `org.apache.bifromq.*` class is mixed into the 3.3.5
-  runtime.
-- Connect, publish, subscribe, `PING_REQ`, Kafka event, setting and shutdown smoke tests pass
-  after restart.
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 `ConfigUtil`、`logback.xml`),官网比对 2026-12-22。

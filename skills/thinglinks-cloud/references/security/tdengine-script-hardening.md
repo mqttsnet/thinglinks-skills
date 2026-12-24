@@ -1,5 +1,7 @@
 # TDS 与脚本安全硬化
 
+> 官网:[安全架构](https://thinglinks.mqttsnet.com/develop/architecture/security.md)、[上线安全检查](https://thinglinks.mqttsnet.com/develop/engineering/security-checklist.md)。本篇只写官网没有的代码细节。
+
 ## TDengine SQL
 
 TDengine DDL/标识符不能完全依赖 `#{}` 参数化。保留 `${}` 只限不可绑定的标识符或类型 token,其它请求值一律用 `#{}`。
@@ -43,16 +45,13 @@ Guard 要点(`TdsSqlGuard`,`thinglinks-tds-biz`):
 
 | 表达式面 | 现状 / 要求 |
 | --- | --- |
-| 消息通道脚本(base glue) | `thinglinks-base-biz` 的 `msg/glue/GlueFactory`(消息通道 `exec_mode=02`,见 `../system/platform-admin.md`):编译期全量 AST 遍历,按方法名 / 简单类名黑名单禁进程、反射、类加载、文件、`getBean`;编译前源码预扫拦 `@ASTTest`、`@Grab*`。**执行超时目前没有**:Groovy 5 下 `@TimedInterrupt` 注入失效,`SCRIPT_TIMEOUT_SECONDS` 只是保留常量,纯 CPU 死循环会占住线程。两版一致 |
-| 规则脚本(util groovy-engine) | 编译在 util `thinglinks-groovy-engine-starter` 的 `GroovyCompiler`。商业版(util-pro `f398ee3`)改为 `ScriptSecurityCustomizer` **全限定名白名单**:类型必须在内置清单(`java.util`、`java.time`、`java.math`、`groovy.json` 等包与少数类)或 `thinglinks.groovy.engine.security.allowed-types` 补充项内,文件/网络/进程/反射/类加载等禁用类型配置了也放不开;`System` 只许 `currentTimeMillis`、`nanoTime`、`arraycopy`、`identityHashCode`、`lineSeparator`、`out`、`err`。开源版 1.5.0 仍是按简单类名的黑名单;待合入:开源版 `fix/security-sync-from-pro`(`08143070`)移植白名单 |
+| 消息通道脚本(base glue) | `thinglinks-base-biz` 的 `msg/glue/GlueFactory`(消息通道 `exec_mode=02`,见 `../system/platform-admin.md`):编译期检查进程、反射、类加载、文件、`getBean` 等用法。没有执行超时(`SCRIPT_TIMEOUT_SECONDS` 只是保留常量),脚本只由受信运营人员维护,循环要有明确上限 |
+| 规则脚本(util groovy-engine) | 编译在 util `thinglinks-groovy-engine-starter` 的 `GroovyCompiler`。商业版(util-pro `f398ee3`)改为 `ScriptSecurityCustomizer` **全限定名白名单**:类型必须在内置清单(`java.util`、`java.time`、`java.math`、`groovy.json` 等包与少数类)或 `thinglinks.groovy.engine.security.allowed-types` 补充项内,文件/网络/进程/反射/类加载等禁用类型配置了也放不开;`System` 只许 `currentTimeMillis`、`nanoTime`、`arraycopy`、`identityHashCode`、`lineSeparator`、`out`、`err`。开源版 1.5.0 的检查规则不同,以源码为准 |
 | 规则脚本(入口权限) | 保存/复制/编辑要求受信运营企业 + 脚本权限(`OperationsAccess.requireScriptPublisher`);在线调试 `POST /mqs/transform/debug`、`POST /rule/groovyScript/runDirectCompile` **默认关闭**,需 `THINGLINKS_SCRIPT_DEBUG_ENABLED=true`、受信运营企业且有权限码 `rule:groovy:ruleGroovyScript:mockDebug`(见 `../system/auth.md`);两者也在网关敏感路由里;MQS 的总线测试与 Kafka 手工发送接口已删除(mqs 只剩 `InboundTransformDebugController`) |
 | SpEL | 用户可写的表达式只有规则桥接的载荷过滤 `PayloadFilterStrategy`,用 `SimpleEvaluationContext.forReadOnlyDataBinding()`;不要换成 `StandardEvaluationContext`(暴露 `T()` / 构造 / 静态调用)。util `SysLogAspect` 用 `StandardEvaluationContext` 求值的是 `@WebLog` 注解里开发者写的表达式,不接收用户输入 |
-| FreeMarker | common 的 `FreeMarkerUtil`:`setNewBuiltinClassResolver(SAFER_RESOLVER)` + `setAPIBuiltinEnabled(false)`(禁 `?api`);新增模板入口沿用它,不要自建 `Configuration`。代码生成器 `TemplateUtils` 自建了一个未加固的 `Configuration`,但只加载 classpath 内置模板;要开放用户自定义模板前先补上同样两项 |
+| FreeMarker | common 的 `FreeMarkerUtil`:`setNewBuiltinClassResolver(SAFER_RESOLVER)` + `setAPIBuiltinEnabled(false)`(禁 `?api`);新增模板入口沿用它,不要自建 `Configuration`。代码生成器 `TemplateUtils` 只加载 classpath 内置模板;要开放用户自定义模板,先按这两项设置 |
 
-不要一刀切禁 `System`:官方规则脚本会用 `System.currentTimeMillis()`。应禁止危险方法/类型和 Spring 容器后门,保留普通时间取值 —— 商业版白名单正是这样处理的。
-编译期检查无法覆盖运行期的全部动态分发,它是纵深防御的一层,必须配合上表的入口权限。
+不要一刀切禁 `System`:官方规则脚本会用 `System.currentTimeMillis()`。应禁止危险方法、类型和 Spring 容器访问,保留普通时间取值(商业版白名单就是这样)。
+编译期检查只是其中一层,必须配合上表的入口权限。
 
----
-
-> 核对基线 2026-12-19:商业版 `thinglinks-cloud-pro-datasource-column`(`feature/2026.12-feature-syncCode`)与 `thinglinks-util-pro`(同分支)、开源版 monorepo `feature/202612_v1.5`(含 `thinglinks-util/`);
-> 脚本权限收紧见提交 `42639e740`,inner 端点错误收口见 `d6f50b9f2`,商业版 Groovy 白名单见 util-pro `f398ee3`,开源版移植待合入 `fix/security-sync-from-pro`。
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版,含 util);官网比对 2026-12-22。

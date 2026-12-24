@@ -1,68 +1,36 @@
-# Setting and Resource Providers
+# Setting 与资源限流
 
-Both providers run on broker-controlled synchronous paths. Their callbacks must return from
-in-memory state and must not call databases, HTTP services or remote caches.
+> 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
+
+两个回调都在 broker 同步路径上,只能读内存。
 
 ## Setting Provider
 
-Start BifroMQ with:
+必须带 `-Dsetting_provide_init_value=true`,否则静默用内核默认值,`DebugModeEnabled=false`,心跳需要的 `PING_REQ` 事件不产生。
+启动日志的 `DebugModeEnabled=false` 是内核初值,判断是否生效要看有没有 `PING_REQ` 事件。(依据插件 README,broker 侧需对照 3.3.5 验证。)
 
-```text
--Dsetting_provide_init_value=true
-```
+| Setting | 插件默认 | 3.3.5 默认 | 3.3.5 合法范围 |
+| --- | --- | --- | --- |
+| `DebugModeEnabled` | `true`(`null` 也按 true) | `false` | boolean |
+| `MaxTopicFiltersPerSub` | 100 | 10 | 1–100 |
+| `MaxTopicFiltersPerInbox` | 500 | 100 | > 0 |
+| `MsgPubPerSec` | 1000 | 200 | 1–1000 |
 
-Per the provider's class Javadoc and README (the broker-side setting manager is not in these
-repositories — verify against BifroMQ 3.3.5): without this flag a setting cache miss uses
-BifroMQ's initial value instead of calling the plugin, so every value below silently reverts
-to the kernel default, `DebugModeEnabled` stays `false`, and the `PING_REQ` events the
-heartbeat pipeline needs are not collected. A startup log line `DebugModeEnabled=false`
-shows the kernel initial value, not the effective one; check for `PING_REQ` events instead.
-
-The current provider handles:
-
-| Setting | Source | Plugin default | BifroMQ 3.3.5 default | 3.3.5 valid range |
-| --- | --- | --- | --- | --- |
-| `DebugModeEnabled` | `debugModeEnabled`, `null` → `true` | `true` | `false` | boolean |
-| `MaxTopicFiltersPerSub` | `maxTopicFiltersPerSub` | 100 | 10 | 1–100 |
-| `MaxTopicFiltersPerInbox` | `maxTopicFiltersPerInbox` | 500 | 100 | > 0 |
-| `MsgPubPerSec` | `msgPubPerSec` | 1000 | 200 | 1–1000 |
-| other settings | `setting.current(tenantId)` | — | — | — |
-
-- `MsgPubPerSec` caps how many messages one MQTT client may publish per second, and
-  `MaxTopicFiltersPerSub` caps topic filters per SUBSCRIBE. Both plugin defaults are already
-  the 3.3.5 maxima — ceilings, not headroom — so do not propose raising them.
-- The plugin does not validate values against those ranges; how BifroMQ 3.3.5 treats an
-  out-of-range provider value must be verified before relying on it.
-- Override keys are top-level in the broker's `./conf/standalone.yml`. Because the three
-  integer fields have Java initializers (100 / 500 / 1000), whenever that file parses they
-  come from it or from the initializers — never from the classpath `config.yaml`.
-  `debugModeEnabled` has no initializer and keeps the packaged `true` unless overridden.
-- `-D<SettingName>=<value>` (for example `-DMsgPubPerSec=500`) changes BifroMQ's own initial
-  value through `Setting.resolve`; it bypasses the plugin.
-- Despite accepting `tenantId`, all four values are global. Do not describe them as
-  tenant-specific until a non-blocking per-tenant lookup exists.
-- The `DebugModeEnabled` branch logs at `INFO` on every call.
-- For unmanaged settings the provider returns `setting.current(tenantId)`, and
-  `Setting.current` delegates to whatever provider BifroMQ installed. The SPI's documented way
-  to keep the current value is `return null`. Verify against BifroMQ 3.3.5 that the current
-  fallback does not re-enter the setting cache; prefer `null` when changing this code.
-- Settings the provider does not manage keep BifroMQ defaults, including
-  `ByPassPermCheckError=true`, which matters for ACL error results.
+- `MsgPubPerSec`、`MaxTopicFiltersPerSub` 的插件默认**已是 3.3.5 上限**,不要建议再调大;插件不做范围校验。
+- 虽然接口收 `tenantId`,四个值都是全局的;自带实现不区分租户。
+- `-D<SettingName>=<值>` 改的是 BifroMQ 自己的初值,绕过插件。
+- 不管理的项返回 `setting.current(tenantId)`;SPI 建议的「保持现值」写法是 `return null`,改这段代码时优先用 `null`
+  (现写法是否重入 setting 缓存需验证)。
+- 不管理的项保持内核默认,包括影响 ACL 错误结果的 `ByPassPermCheckError=true`。
 
 ## Resource Throttler
 
-- The 3.3.5 SPI package is `com.bifromq.plugin.resourcethrottler`.
-- `hasResource(tenantId, type)` logs every call at `INFO` and returns `true`. It does not
-  enforce any `TenantResourceType` (connections, session memory, persistent sessions,
-  subscriptions, retained messages, per-second connect/inbound/fan-out/retain rates).
-- `isEnableHasResource` from `config.yaml` is parsed and never read.
+SPI 包是 `com.bifromq.plugin.resourcethrottler`(没有 `baidu`)。`hasResource()` 每次打 `INFO` 并返回 `true`,**任何资源都不限**。
+官网部署页写限流、配置插件「按租户」限制和提供配置,代码并没有实现。
 
-Before claiming resource isolation:
+要做限流:定义内存里的额度来源,去掉热路径日志,返回 `false` 并测试耗尽场景。注意 `OUT_OF_TENANT_RESOURCE` 事件当前不在
+`TOPIC_MAP`(会丢),`RESOURCE_THROTTLED` 断开走 `mqtt.server.disconnect.topic`。
 
-1. define the resource policy and the source of in-memory limits;
-2. remove per-call `INFO` logging from the hot path;
-3. return `false` for tested exhaustion cases;
-4. verify which events BifroMQ 3.3.5 emits on throttling: `OUT_OF_TENANT_RESOURCE` is not in
-   `TOPIC_MAP` (dropped today), while the `RESOURCE_THROTTLED` disconnect is routed to
-   `mqtt.server.disconnect.topic`;
-5. test callback latency under load.
+---
+
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 Java 源码相同,范围对照 3.3.5 SPI),官网比对 2026-12-22。

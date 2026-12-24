@@ -30,16 +30,16 @@ Edge 命令记录看 `GET /api/commands?instanceId=&nodeId=`（`field:view`，�
 
 ### 下行被 Edge 丢弃的两种已知原因
 
-Edge `origin/main`（36de00f）及 1.0.2 镜像遇到这两种情况都不建命令记录、不回执、不写审计；只有第一种在 Manager 日志里留 `[gateway] 下行报文丢弃 topic=…：dataSign 校验失败`。
+1.0.1 及更早的 Edge 遇到这两种情况都不建命令记录、不回执、不写审计；只有第一种在 Manager 日志里留 `[gateway] 下行报文丢弃 topic=…：dataSign 校验失败`。
 
 | Cloud 版本 | 现象与原因 | 处理 |
 | --- | --- | --- |
 | 开源版 1.4.x（`main`） | 子设备命令发到父网关 Topic，却用子设备密钥签名（`DeviceCommandServiceImpl.buildAndSendMessage` 取目标设备的 signKey），Edge 验签失败丢弃 | 升级到改由父网关身份签名的 Cloud（商业版与开源版 1.5.0 RC 已含，`801c5c6ea`，2026-09-14）；不关验签、不把父子密钥设成相同 |
-| 商业版 `feature/2026.12-feature-syncCode`、开源版 `feature/202612_v1.5`（1.5.0 RC） | 命令体 `CommandIssueRequestParam` 自 2026-11-12（`ebae9536f`）多了 `commandIdentification` 字段。Edge `main` 的命令体字段白名单（`validation.ts`）不含它，抛出“未声明字段：commandIdentification”，订阅回调 `receive(...).catch(() => {})` 把错误吞掉，**没有日志** | 换用含 Edge PR #19 的构建（`dev` 已合入，2026-12-20，`4d70d67`）：白名单接受该字段，存进 `cloud_command.command_identification`（数据库 v31），回执原样带回。核对方法：Cloud 下发记录 `content` 里有 `commandIdentification`、Edge 命令页同一时间完全无记录。现场配置无法绕过，不要改流程或数据库“修复” |
+| 商业版 `feature/2026.12-feature-syncCode`、开源版 `feature/202612_v1.5`（1.5.0 RC） | 命令体 `CommandIssueRequestParam` 自 2026-11-12（`ebae9536f`）多了 `commandIdentification` 字段。旧构建的命令体字段白名单（`validation.ts`）不含它，抛出“未声明字段：commandIdentification”，订阅回调 `receive(...).catch(() => {})` 把错误吞掉，**没有日志** | 升级到 Edge 1.0.2 及以后：白名单接受该字段，存进 `cloud_command.command_identification`（数据库 v31），回执原样带回。核对方法：Cloud 下发记录 `content` 里有 `commandIdentification`、Edge 命令页同一时间完全无记录。现场配置无法绕过，不要改流程或数据库“修复” |
 
-2026-12-20 核对：PR #19 只在 Edge `dev`，`main` 仍是 36de00f；1.0.2 发行（2026-12-08）时白名单就是旧版，所以现场 1.0.2 镜像受影响。v31 迁移随下一次发行登记，按所选镜像核对。
+两项修复都在 1.0.2 中发布（2026-12-22）；2026-12-24 核对，Docker Hub 最新是 1.0.4。
 
-Edge 分支 `fix/cloud-command-reject-trace`（`e9a4464`，基于 `dev`，未合入）把“静默”也去掉了：命令入库前被拒绝（字段不合规、`mid` 无效、去重账本已满等）时写一条审计 `command-rejected`（审计页显示“拒绝 Cloud 命令”，含网关标识、`mid` 与原因）；`mid` 与网关标识可用时同时回 `errCode: 1` 的失败回执，原因写在 `errMsg`。合入前的构建仍按上表“无记录、无回执、无审计”判读。
+1.0.2 还去掉了“静默”（PR #22）：命令入库前被拒绝（字段不合规、`mid` 无效、去重账本已满等）时写一条审计 `command-rejected`（审计页显示“拒绝 Cloud 命令”，含网关标识、`mid` 与原因）；`mid` 与网关标识可用时同时回 `errCode: 1` 的失败回执，原因写在 `errMsg`。更早的构建仍按上表“无记录、无回执、无审计”判读。
 
 每个控制目标按设备、服务、命令和参数精确映射。同目标多条活跃流程会被视为歧义，不会自动选其中一条。停用流程的绑定需等待有效期/清理，不靠复制流程抢占。设备编码不归属本实例（未授权）时该实例不能声明这台设备的命令；授权后多实例同时声明同一命令仍按歧义拒绝。
 去重记录和执行状态持久化，有容量/历史窗口。不要删命令记录、恢复旧库或改 `mid` 来绕过去重；未知的外部设备动作无法靠数据库回滚撤销。
@@ -62,23 +62,23 @@ Edge 分支 `fix/cloud-command-reject-trace`（`e9a4464`，基于 `dev`，未合
 | --- | --- | --- |
 | Cloud 下发记录与命令体的 `commandIdentification` | 每台目标设备一个 Snowflake（#1），写进命令体，下发记录从实际发出的命令体取同一值 | 商业版 `thinglinks-link/.../device/service/impl/DeviceCommandServiceImpl.java:285`（生成）、`:345-347`（写记录）；开源版 1.5 RC 同一行号 |
 | Cloud 信封 `head.mId` | 另一个 Snowflake（#2），**不写进下发记录** | 同文件 `:402` |
-| Edge 去重与本地命令记录 | 按“网关 + 子设备 + 信封 `mid`”去重；`dev` 起另存 #1，但去重键仍是 `mid` | Edge `bridge.ts` `receive` |
-| Edge 回执 `dataBody.commandIdentification` | `dev` 起原样带回 #1，Cloud 没发时退回填 `mid`（`bridge.ts` 的 `correlation`）；`main` 与 1.0.2 镜像填 `mid`（#2） | Edge PR #19 |
-| Cloud 回执处理 | `CommandResponseHandler → EventCommandService.convertToSaveVO` **另存**一条 COMMAND_RESPONSE 记录：`commandIdentification` 取回执值，`errCode == 0` 记 SUCCESS、否则 FAILURE；原下发记录不更新。响应记录的设备当前取 Topic 路径的网关 | 商业版 `thinglinks-mqs/.../uplink/service/EventCommandService.java` |
+| Edge 去重与本地命令记录 | 按“网关 + 子设备 + 信封 `mid`”去重；含 PR #19 的构建另存 #1，但去重键仍是 `mid` | Edge `bridge.ts` `receive` |
+| Edge 回执 `dataBody.commandIdentification` | 含 PR #19 的构建原样带回 #1，Cloud 没发时退回填 `mid`（`bridge.ts` 的 `correlation`）；更早的构建填 `mid`（#2） | Edge PR #19 |
+| Cloud 回执处理 | `CommandResponseHandler → EventCommandService.convertToSaveVO` **另存**一条 COMMAND_RESPONSE 记录：`commandIdentification` 取回执值，`errCode == 0` 记 SUCCESS、否则 FAILURE；原下发记录不更新。响应记录记在哪台设备名下见下文 | 商业版 `thinglinks-mqs/.../uplink/service/EventCommandService.java` |
 
-Edge 回执其余字段：`deviceIdentification`（子设备）、`serviceCode/cmd`、`errCode`（只有 succeeded 为 0，failed、rejected、**unknown 都是 1**）、`errMsg`、`params`（执行结果）。去重窗口之外的旧 `mid` 收到拒绝回执（errMsg“mid已超出去重结果保留窗口，拒绝重新执行”）；`dev` 起这条回执也带 #1。
+Edge 回执其余字段：`deviceIdentification`（子设备）、`serviceCode/cmd`、`errCode`（只有 succeeded 为 0，failed、rejected、**unknown 都是 1**）、`errMsg`、`params`（执行结果）。去重窗口之外的旧 `mid` 收到拒绝回执（errMsg“mid已超出去重结果保留窗口，拒绝重新执行”）；含 PR #19 的构建这条回执也带 #1。
 
-Cloud 侧有两条待合入的分支：商业版 `hotfix/2026.12-command-response-attribution`（`2c2ddd6fa`）、开源版 `fix/command-response-attribution`（`ca420e02`）。它们把网关替子设备发的回执记到子设备名下，只认挂在该网关下、同租户的子设备，其余仍记在网关名下。合入后，子设备命令历史里能同时看到下发记录和响应记录。Cloud 的设计是两条记录共用 #1 关联，不会用回执去改写下发记录。
+网关替子设备发的回执记在谁名下，看 Cloud 版本：商业版 1.0.9 记到子设备名下（要求挂在该网关下且同租户，否则记在网关名下），子设备命令历史里能同时看到下发记录和响应记录；开源版 1.5.0 记在网关名下。两条记录共用 #1 关联，Cloud 不会用回执去改写下发记录。
 
 ### 人工关联方法
 
 1. **Edge 含 PR #19 时**：Cloud 下发记录、Cloud 响应记录、Edge 命令记录的 `commandIdentification` 是同一个值（#1），直接按它对齐；Edge 记录再按 `mid` 对 broker 报文。
-2. **Edge `main` / 1.0.2 镜像（若命令能到达）**：Edge 命令记录的 `mid` = 响应记录 `remark`（回执 dataBody 原文）里的 `commandIdentification`；Cloud 下发记录不存信封 `mId`，只能按子设备标识 + `serviceCode/cmd` + 参数 + 时间窗（下发记录 `createdTime` 与 Edge `createdAt`）对齐；需要确切 `mId` 时查 Cloud 下行投递日志或 broker 侧报文。
+2. **更早的 Edge 构建，含 1.0.1 镜像（若命令能到达）**：Edge 命令记录的 `mid` = 响应记录 `remark`（回执 dataBody 原文）里的 `commandIdentification`；Cloud 下发记录不存信封 `mId`，只能按子设备标识 + `serviceCode/cmd` + 参数 + 时间窗（下发记录 `createdTime` 与 Edge `createdAt`）对齐；需要确切 `mId` 时查 Cloud 下行投递日志或 broker 侧报文。
 3. 对齐后再看 Edge 状态、`errMsg` 和设备读回下结论；同一时间窗内有多条同命令同参数时说明无法唯一关联，不挑一条凑结论。
 
 ### 由此得出的判读
 
-- 子设备命令历史里没见响应，不能直接推出“设备从未回应”：Cloud 未含上面的归属修复时，响应记录在网关名下。原记录 `respondedTime`（取记录更新时间）为空也不能单独证明 PLC 未执行。
+- 子设备命令历史里没见响应，不能直接推出“设备从未回应”：开源版 1.5.0 的响应记录在网关名下，先去网关的命令历史里找。原记录 `respondedTime`（取记录更新时间）为空也不能单独证明 PLC 未执行。
 - Cloud 响应记录 FAILURE 不等于设备没执行：结果未知也回 `errCode:1`，看 `errMsg` 是否为“执行租约超时，设备执行结果未知，禁止自动重试”，排队超时则是“等待执行器超时，命令未发给执行器”（确实没下发）。SUCCESS 也只代表 Edge 的适配层拿到成功证据，业务效果另看读回。
 - 开源版 1.4.x 的响应记录一律记 SUCCESS，`errCode` 只在 `remark` 里，要读原文判断。
 - 内容截断或脱敏时明确缺少关联证据，不宣称已自动关联。

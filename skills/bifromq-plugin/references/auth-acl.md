@@ -1,140 +1,43 @@
-# Authentication and ACL
+# 认证与 ACL
 
-`BifromqAuthProviderPluginAuthProvider` implements the BifroMQ 3.3.5 `IAuthProvider` SPI:
-`auth(MQTT3AuthData)`, `auth(MQTT5AuthData)` (both overridden), `extendedAuth` (see below),
-the deprecated `check(ClientInfo, MQTTAction)`, and the SPI's default `checkPermission`
-adapter around `check`.
+> 官网:[Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md)、[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
-## Authentication
+类 `BifromqAuthProviderPluginAuthProvider`(BifroMQ 3.3.5 `IAuthProvider`):`auth(MQTT3AuthData)`、`auth(MQTT5AuthData)`、
+`extendedAuth`、废弃的 `check(ClientInfo, MQTTAction)`(`checkPermission` 走 SPI 默认实现包装它)。
 
-`auth()` builds a JSON request (`clientIdentifier`, `password`, `username`,
-`protocolType=MQTT`, `remoteAddr`, `channelId`, plus `authMode=1` and `clientCertificate`
-when a certificate is present, otherwise `authMode=0`) and POSTs it asynchronously to
-`auth.baseUrl + auth.clientAuthEndpoint` through `OkHttpUtil.sendPostRequestAsync`. The
-result is mapped on the `auth-worker` executor.
+## 认证
 
-The client is rejected (MQTT 3 `Reject.Code.NotAuthorized`, MQTT 5
-`Failed.Code.NotAuthorized`) when:
+- 只有 2xx 且 `certificationResult=true` 放行。超时、网络错误、非 2xx、空体、解析失败一律拒绝,原因记为「认证服务无响应」。
+- **所有拒绝原因在设备侧长一样**(MQTT 3.1.1 返回码 5,MQTT 5 原因码 `0x87`),包括乱填的 clientId。看 Link 日志 `设备认证失败: …` 区分。
+- OkHttp 快速失败:连接 2s、读 3s、写 2s、整体 10s、不重试、只用 HTTP/1.1。
+- 成功后写入属性 `deviceInfo`、`aclRule`;`userId` = 设备标识。ACL 从这里读,事件插件会把 `aclRule` 带进 Kafka 消息体。
 
-- the call fails or times out, the status is not 2xx, or the body is empty or unparseable —
-  all of these become `Optional.empty()` and the reason "认证服务无响应";
-- `certificationResult` is missing or `false`.
+## MQTT 5 增强认证:不支持
 
-Every cause looks the same on the wire: CONNACK return code 5 on MQTT 3.1.1 and reason code
-`0x87` (135) on MQTT 5, including a made-up `clientId` (observed on the 2026-12-19 dev
-environment, Commercial 1.0.9). Tell them apart in the Link log (`设备认证失败: …`), not on the device.
+平台不支持带 Authentication Method 的 CONNECT,客户端用账号密码或证书。改 `extendedAuth` 时一律返回 `NotAuthorized`,不要留占位的成功返回。
 
-OkHttp is fail-fast: connect 2 s, read 3 s, write 2 s, call 10 s, no retry on connection
-failure, HTTP/1.1 only.
+## ACL 判定与缓存(代码细节)
 
-On success the result carries:
+- 缓存键 `clientId|动作|归一化 topic`,**不含 `tenantId`**,所以 clientId 必须全局唯一(平台生成的 `雪花@租户` 满足)。
+- 元数据里**有适用规则但没有 Topic 匹配 → 直接拒绝,不回退 HTTP**;规则列表缺失、为空、没有适用动作、解析/匹配抛错才走 HTTP。
+  只有 200 允许,网络失败记状态 `-1`。占位符键见 util `TopicPlaceholders`。
+- **拒绝结果也缓存**,包括 HTTP 失败造成的拒绝:Link 短暂不可用,这个键会一直被拒到过期。
+- `refreshAfterWrite` 只是配置字段,builder 没有应用;`invalidateAclCache(clientId)` 无人调用。规则变化只靠过期。
+- `acl.enabled`:打包的 `config.yaml` 是 `false`,Java 字段默认是 `true`(覆盖配置给了 `acl` 却没写 `enabled` 时)。
 
-- `tenantId` from the response (empty string when absent);
-- `userId` = `deviceInfoResult.deviceIdentification`;
-- attribute `deviceInfo` (serialized `DeviceInfo`) and, when `aclRuleListResult` is
-  non-empty, attribute `aclRule` (serialized rule list).
+## 线程与错误语义
 
-BifroMQ exposes these attributes as `ClientInfo` metadata. ACL reads them back, and the
-event collector copies `aclRule` into Kafka bodies.
+- `auth-worker`:core = 核数×50,max = 核数×200,队列 10000,`CallerRunsPolicy`。打满后会在 broker 线程或 OkHttp 线程上跑,
+  不保证脱离事件循环。OkHttp dispatcher 上限 10000,单主机 5000。
+- `check()` 异常完成时 SPI 默认包装成 `CheckResult.Error`,而 3.3.5 的 `ByPassPermCheckError` 默认 `true`。
+  **保留 `.exceptionally(e -> false)`,不要在 `check()` 里同步抛异常**(broker 对 Error 的处理需对照 3.3.5 验证)。
 
-## MQTT 5 Enhanced Authentication (`extendedAuth`)
+## 改动与测试
 
-The class declares `extendedAuth(MQTT5ExtendedAuthData)` with `@Override` commented out.
-Java overrides by signature, so this method still replaces the SPI default (which rejects
-with "Not supported"). Its stub logic accepts every `INITIAL` and `AUTH` payload
-(`isValidInitialData` / `isValidAuthData` return `true`) and returns
-`Success(tenantId="thinglinks", userId="User456", role=user)`.
+- 日志不写 clientId 以外的认证信息:用户名、证书、`attrsMap`、增强认证数据都不要打。
+- 没有自动化测试:`auth-provider/src/test` 是 `main()` 脚本和 JMH,`mvn test` 什么都没验证。
+  手工至少覆盖:认证超时/非 2xx/false、无匹配拒绝、非 200 与超时、ACL 关闭、租户白名单、Link 故障期间的拒绝缓存。
 
-If BifroMQ 3.3.5 routes a CONNECT that carries an MQTT 5 Authentication Method to
-`extendedAuth` (verify against the broker's MQTT 5 connect handling), any such client is
-authenticated without credentials. Never describe enhanced authentication as supported.
+---
 
-Pending merge: `hotfix/2026.12-bifromq-auth-disted` (Commercial) and `fix/bifromq-auth-disted`
-(Open Source) replace the stub with an explicit `@Override` that returns
-`Failed(NotAuthorized, "Enhanced authentication is not supported")` for both `INITIAL` and
-`AUTH`, and log the client-supplied method only after stripping control characters and
-truncating to 64 characters. Verified with a harness against the built classes: before the
-fix both request types returned `Success(tenant=thinglinks, user=User456)`; after it both are
-rejected. The repository still has no JUnit test for this; add one when test infrastructure
-lands. Until the branch is merged, the stub is the current behaviour of the development branch.
-
-## ACL Decision Order (`check`)
-
-1. `acl.enabled=false` allows. The packaged `config.yaml` ships `enabled: false`; the Java
-   field default is `true`, which applies when an override supplies `acl` without `enabled`.
-2. A tenant in `tenantWhitelist` allows.
-3. `AsyncCache.get(key, loader)` with key `clientId|actionTypeCase|normalizedTopic`
-   (metadata `clientId`, `MQTTAction` type case `PUB`/`SUB`/`UNSUB`, repeated `/` collapsed).
-   Concurrent misses share one loader future. `tenantId` is not part of the key, so this is
-   only safe while a `clientId` is unique across tenants — verify that the Link service
-   guarantees it.
-4. The loader runs on `auth-worker`: build the ACL request, parse metadata `aclRule`, keep
-   rules with `enabled=true` whose `actionType` equals the action (1 publish, 2 subscribe,
-   3 unsubscribe) or `0` (all), and replace topic placeholders from metadata `deviceInfo`:
-   `${app_id}`, `${user_name}`, `${device_identification}`, `${product_identification}`,
-   `${device_sdk_version}` (keys from util `com.mqttsnet.basic.utils.topic.TopicPlaceholders`;
-   no device info resolves them to an empty string). Rules are sorted by ascending
-   `priority`; the first rule whose `topicPattern` matches (`MqttTopicMatcher`) returns its
-   `decision`. If applicable rules exist but none matches, the result is **deny, with no
-   HTTP fallback**.
-5. The async HTTP endpoint (`acl.baseUrl + acl.aclCheckEndpoint`) is used only when the rule
-   list is missing, blank or empty, no rule applies to the action, or parsing/matching
-   throws (caught and logged at `ERROR`).
-6. Only HTTP 200 allows. A network failure or timeout completes with status `-1`; it and
-   every non-200 status return `false` as a normal value.
-7. `.exceptionally(e -> false)` turns an exceptionally completed loader future into a deny.
-
-The decision for the current request is fail-closed, but disabling ACL and tenant
-allowlisting are explicit bypasses that need deployment review.
-
-## Cache Truth
-
-| Item | Current behaviour |
-| --- | --- |
-| Backend | Caffeine `AsyncCache<CacheKey, Boolean>` from `AclCacheConfig.buildCache` |
-| Packaged config | `maxSize` 2,000,000; `expireMinutes` 10; `recordStats` true; `refreshAfterWrite` 2 |
-| Java fallback (`CacheConfig`) | 1,000,000; 10; true; 2 |
-| Applied by the builder | `expireAfterWrite`, `maximumSize`, `executor(auth-worker)`, `recordStats`, a `TRACE`-only removal listener |
-| Cached values | allow **and** deny — including a deny caused by an HTTP failure or non-200, so a short Link outage denies that key until expiry |
-| Not cached | exceptionally completed futures |
-| Invalidation | `invalidateAclCache(clientId)` exists but nothing calls it; rule changes apply only after `expireAfterWrite` |
-| `refreshAfterWrite` | configuration field only; the builder never applies it |
-
-Do not describe the cache as refreshing in the background until the builder uses
-`refreshAfterWrite` and tests cover refresh-failure semantics.
-
-## Threading
-
-- `auth-worker`: core = cores × 50, max = cores × 200, queue 10,000, `CallerRunsPolicy`.
-  When saturated, JSON and ACL matching run on the submitting thread — a broker thread for
-  the ACL `supplyAsync`, an OkHttp dispatcher thread for `thenApplyAsync` — so "off the
-  broker event loop" is not guaranteed under overload.
-- OkHttp dispatcher: 10,000 requests in flight, 5,000 per host, connection pool 5,000.
-
-## Error-Result Semantics
-
-The SPI default `checkPermission` maps an exceptionally completed `check()` future to
-`CheckResult.Error`, and BifroMQ 3.3.5 `Setting.ByPassPermCheckError` defaults to `true`
-(the setting plugin does not override it). Keep `.exceptionally(e -> false)` and do not throw
-synchronously from `check()`. Verify against BifroMQ 3.3.5 how the broker treats `Error`
-results and synchronous exceptions before relying on either path.
-
-## Sensitive Data
-
-Current `INFO` logs that must not be copied: `auth()` prints clientId, username and the full
-certificate; a successful authentication prints `attrsMap` (device info and ACL rules);
-`processInitialAuth` / `processContinueAuth` print the raw enhanced-auth data. The
-credential, certificate, complete metadata map and complete response are authorization inputs.
-
-## Review Checklist
-
-- Keep HTTP asynchronous and CPU matching on `auth-worker`; remember `CallerRunsPolicy`.
-- Preserve priority-first, first-match semantics, including "applicable but no match = deny".
-- Test MQTT 3 and MQTT 5 rejection for no response, timeout, non-2xx and
-  `certificationResult=false`, and MQTT 5 enhanced-auth rejection.
-- Test metadata allow, metadata deny, no-match deny, malformed metadata fallback, non-200,
-  timeout (`-1`), disabled ACL and tenant allowlist separately; check denial caching during
-  a Link outage and two tenants sharing a `clientId`.
-- There are no automated tests: `auth-provider/src/test` holds `main()`-style harnesses
-  (`AclMatcherUtilTest`, the JMH `AclMatcherOptimizedBenchmarkTest`), not JUnit, so
-  `mvn test` verifies nothing.
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(`bifromq-plugin-pro` `feature/2026.12-feature-syncCode`、开源版 `feature/202612_v1.5`),官网比对 2026-12-22。

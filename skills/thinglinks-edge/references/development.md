@@ -46,7 +46,7 @@ Manager 是 Fastify + TypeScript + SQLite + Dockerode；Edge 控制台是本仓 
 
 大 Snowflake `mid` 在 JS 内部保留十进制字符串身份，通过 `ProtocolMid` / `serializeEnvelope` 输出合同要求的数值 token。不要转 Number 或普通 JSON.stringify 造成精度丢失。Cloud 信封规则引用 [云端协同](../../thinglinks-cloud/references/iot/edge-integration.md)，不重复维护一套。
 
-下行命令体按字段白名单校验，未声明字段整条拒绝。Cloud 侧给命令体加字段时，Edge 必须同步修改 `validateDownlink`，并在 `bridge.test.ts` 用真实 Cloud 命令体形状加用例；`commandIdentification` 就是这样补上的（PR #19，回执原样带回，见 `correlation`）。`main` 与 `dev` 的订阅回调仍会把 `receive()` 的错误吞掉、不留日志；分支 `fix/cloud-command-reject-trace` 改为写 `command-rejected` 审计并回失败回执。新增拒绝路径时沿用这个入口，不要另写一个吞错误的回调。现状见 [命令](commands.md#下行被-edge-丢弃的两种已知原因)。
+下行命令体按字段白名单校验，未声明字段整条拒绝。Cloud 侧给命令体加字段时，Edge 必须同步修改 `validateDownlink`，并在 `bridge.test.ts` 用真实 Cloud 命令体形状加用例；`commandIdentification` 就是这样补上的（PR #19，回执原样带回，见 `correlation`）。入库前被拒的命令写 `command-rejected` 审计并回失败回执（1.0.2 起）。新增拒绝路径时沿用这个入口，不要另写一个吞错误的回调。现状见 [命令](commands.md#下行被-edge-丢弃的两种已知原因)。
 
 ## 按变化选择验证
 
