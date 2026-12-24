@@ -16,6 +16,8 @@ description: >
 包前缀 `com.mqttsnet.basic`,Maven 坐标两版相同、各自编号:商业版独立仓 `thinglinks-util-pro` 1.0.9,开源版 monorepo 的 `thinglinks-util/` 1.5.0。
 代码几乎一致,实质差异只有 Groovy 脚本安全实现。开源版 1.4.x 不含源码,依赖外部 1.0.8.x。
 
+**改代码前先读[开发硬性规范](../thinglinks-cloud/references/coding-rules.md)**,通用规则和后端规则都适用。
+
 ## 先查官网
 
 模块清单、注解用法和配置项官网已写全(页面都是 Markdown)。这里只写官网没有的代码细节;不一致时以当前源码为准。
@@ -34,7 +36,6 @@ description: >
 2. 下游要用到本地改动必须从根工程 `mvn install`。版本号不变时,行为对不上先重装 util。
 3. 版本只用脚本改,见 [build-release](references/build-release.md)。
 4. util 仓的代码注释和测试名里不能写"商业版 / 开源版 / `*-pro`",`mvn validate` 会失败。
-5. 缓存键、异步上下文、字段注释和提交等硬性要求与 cloud 相同,见 [coding-rules](../thinglinks-cloud/references/coding-rules.md)。
 
 ## 容易写错的地方
 

@@ -4,6 +4,11 @@ Notable changes to the ThingLinks skills. Format loosely follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-12-24
+
+### Changed
+- `thinglinks-cloud`: `references/coding-rules.md` now opens with rules shared by every repository — no new configuration by default, simplest general solution first, scope of a change, verification and commits — followed by the backend rules. `thinglinks-util`, `thinglinks-web`, `bifromq-plugin`, `thinglinks-edge` and `thinglinks-workspace` link to it instead of repeating it.
+
 ## [0.2.1] — 2026-12-24
 
 ### Added
