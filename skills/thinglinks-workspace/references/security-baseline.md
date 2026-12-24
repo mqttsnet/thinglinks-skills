@@ -4,7 +4,7 @@
 
 ## 1. 凭证与密钥
 
-- [ ] **禁止**硬编码口令/密钥/token 进源码与配置模板;模板一律中性占位符(`your-mysql-password` 风格,见 SKILL 第 6 节)
+- [ ] **禁止**硬编码口令/密钥/token 进源码与配置模板;模板一律中性占位符(`your-mysql-password` 风格,见 SKILL 第 5 节)
 - [ ] **禁止**把本机环境值提交进入库的本地模板:cloud `src/main/filters/config-dev.properties`、web `.env.development` 只保留 `127.0.0.1` 与默认值
 - [ ] 真实凭证进过 git 历史 = 已泄露,**必须轮换**;删文件/改库存救不了历史。从示例配置或 SQL 里照抄过的口令、密钥同样视为已公开,升级时轮换
 - [ ] 设备密钥、SIP 认证密码等敏感字段**加密落库**(如 AES),禁止明文存储
@@ -34,7 +34,7 @@
 - [ ] SQL 一律 MyBatis 参数绑定,**禁止字符串拼接**;生产保持 wall filter 与 `isBlockAttack` 开启
 - [ ] 上行 topic / payload / 设备标识入库或路由前校验合法性;非法与乱码 topic **安全拒绝**,不放行不崩溃
 - [ ] Groovy 规则脚本只可来自可信配置面(控制台/北向),执行必须有超时与资源边界;禁止执行外部来源脚本
-- [ ] 脚本可用类型走白名单(商业版 util 1.0.9 起;开源版 1.5.0 尚未合入,移植在 `fix/security-sync-from-pro`):补充类型只能通过 `thinglinks.groovy.engine.security.allowed-types` 并经评审;文件、网络、进程、反射、类加载、脚本引擎类即使配置了也无效,不要尝试绕过
+- [ ] 脚本入口只对受信运营人员开放;脚本可用类型走白名单(商业版 util 1.0.9 起):补充类型只能通过 `thinglinks.groovy.engine.security.allowed-types` 并经评审;文件、网络、进程、反射、类加载、脚本引擎类即使配置了也无效
 
 ## 5. 传输与存储加密
 
@@ -51,13 +51,13 @@
 
 - [ ] 生产 `p6spy: false`
 - [ ] Druid 监控页:强口令 + IP 白名单 + `reset-enable: false`;Actuator 端点必须鉴权(服务间签名对 `/actuator/**` 豁免,靠 Actuator 自身的 Basic 认证),管理端口不对公网开放
-- [ ] 网关与开放平台网关**自身**的 `/actuator/**` 同样要 Basic 认证(网关基于 WebFlux,不走业务服务的 `ActuatorSecurityConfig`;商业版 `hotfix/2026.12-gateway-actuator-auth`、开源版 `fix/gateway-hotfix-from-pro` 合入前,经网关 `/api` 前缀即可匿名访问,部署层必须挡住);不开放 shutdown 端点,停机用进程信号 + `server.shutdown: GRACEFUL`
-- [ ] 令牌只经请求头或 URL 参数传递;同一域名部署多个前端时关闭 Sa-Token 读 Cookie(`sa-token.is-read-cookie=false`,待合入商业版 `hotfix/2026.12-gateway-tenant-init`、开源版 `fix/gateway-hotfix-from-pro`),否则旧 Cookie 与请求头令牌冲突被网关以 400 拒绝
-- [ ] 容器编排里的 Nacos 地址、中间件口令、AES 密钥等一律从部署环境注入,不写死 `127.0.0.1` 或示例值(待合入 `hotfix/2026.12-deploy-templates` 起改为必填变量)
+- [ ] 管理端点(`/actuator/**`,含网关与开放平台网关自身)只在内网开放,对外入口统一屏蔽,并启用 Basic 认证;不开放 shutdown 端点,停机用进程信号 + `server.shutdown: GRACEFUL`
+- [ ] 令牌只经请求头或 URL 参数传递;同一域名部署多个前端时关闭 Sa-Token 读 Cookie(`sa-token.is-read-cookie=false`),否则旧 Cookie 与请求头令牌冲突被网关以 400 拒绝
+- [ ] 容器编排里的 Nacos 地址、中间件口令、AES 密钥等一律从部署环境注入,不写死 `127.0.0.1` 或示例值
 - [ ] 连接池 `removeAbandoned` 只是泄漏**兜底**,出现 abandon 日志必须修代码根因(借连接未归还)
 - [ ] OTA 升级包必须带签名校验字段(`sign_method`:MD5/SHA256),下发前校验完整性
 
 ---
 
 > 使用方式:改动涉及哪组就核哪组;评审/发版前全表过一遍。各机制的实现细节见对应工程 skill(`thinglinks-cloud` / `bifromq-plugin` / `thinglinks-util` / `thinglinks-web`)。
-> 标注"商业版"的条目在开源版尚未合入时,开源版部署要靠网络隔离等手段兜住同一风险。最后核对 2026-12-19。
+> 标注"商业版"的条目,开源版部署用网络隔离达到同样效果。最后核对 2026-12-24。

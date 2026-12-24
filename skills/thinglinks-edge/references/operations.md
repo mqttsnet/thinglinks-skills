@@ -7,8 +7,8 @@
 已有 Docker 的用户，先给三步：**取得所选发行配套 Compose → 顶部填写访问地址及初始管理员密码（至少 12 位，含 `$` 写 `$$`）→ `docker compose up -d`**。高级变量只在实际场景需要时展开。
 首次初始化自动准备数据目录、密钥和默认 Node-RED 5.0.7 实例镜像；不用让用户手工生成整套配置。已有管理员升级不重置密码，已有密钥不能重新生成。用 `admin` 和所填密码登录。
 
-发行入口是项目 [GitHub](https://github.com/mqttsnet/thinglinks-edge) 与 [Docker Hub](https://hub.docker.com/r/mqttsnet/thinglinks-edge)。当前配套 Compose 默认镜像为 `mqttsnet/thinglinks-edge:1.0.2`；发版改为 main 合并后由 Release 工作流发布，版本 tag 不覆盖，GitHub release 附发行说明、镜像 digest、离线包与 `SHA256SUMS`。
-1.0.2 发行说明（2026-12-08）之后合入 main 的能力——SNMP/MQTT/MC/FINS/EtherNet/IP/BACnet/DL/T 645/IEC 104/CoAP/HJ 212 模板与扩展试读、点位告警/异常检测、自动诊断、Edge MCP、设备编码归属、同镜像重建——是否在用户的镜像里，按所选 tag/digest 的发行说明或控制台实际菜单（“告警”“Agent 接入”、流程模板列表）核对，不默认已有。2026-12-19 核对时 `origin/main` 的 `package.json` 仍是 1.0.2，Release 工作流遇到已存在的 tag 不发布，所以这些能力还没有对应的正式版本号；以 GitHub Release / Docker Hub 实际为准。
+发行入口是项目 [GitHub](https://github.com/mqttsnet/thinglinks-edge) 与 [Docker Hub](https://hub.docker.com/r/mqttsnet/thinglinks-edge)。2026-12-24 核对：最新发行是 1.0.4，配套 Compose 的默认镜像也是它；发版改为 main 合并后由 Release 工作流发布，版本 tag 不覆盖，GitHub release 附发行说明、镜像 digest、离线包与 `SHA256SUMS`。`main` 的 Compose 可能先于镜像更新，部署前确认 tag 存在。
+1.0.2 发行说明（2026-12-08）之后合入 main 的能力——SNMP/MQTT/MC/FINS/EtherNet/IP/BACnet/DL/T 645/IEC 104/CoAP/HJ 212 模板与扩展试读、点位告警/异常检测、自动诊断、Edge MCP、设备编码归属、同镜像重建——是否在用户的镜像里，按所选 tag/digest 的发行说明或控制台实际菜单（“告警”“Agent 接入”、流程模板列表）核对，不默认已有。
 需要命令时，先将 `EDGE_RELEASE_IMAGE` 设为**已核验的完整发行镜像引用**，在空部署目录提取（不要求用户克隆源码）：
 
 ```sh
@@ -16,7 +16,7 @@ docker run --rm --pull=always --entrypoint cat "$EDGE_RELEASE_IMAGE" /app/docker
 ```
 
 已有部署先比对文件，避免覆盖配置。核对提取成功后填写顶部两项，再 `docker compose up -d`；查不到发布证据时说明尚未确认版本，不编造 tag。
-**不要整份复制 `.env.example` 当 `.env`**：它的 `MANAGER_IMAGE` 仍写 `mqttsnet/thinglinks-edge:1.0.1`（`origin/main` `.env.example:8`），`.env` 优先于 Compose 默认的 1.0.2，照抄会把已升级的库交给没有版本检查的 1.0.1 运行。只挑需要的高级变量写进 `.env`。
+**不要整份复制 `.env.example` 当 `.env`**：`.env` 里的 `MANAGER_IMAGE` 优先于 Compose 的默认镜像，以后升级时容易漏改，把新库交给旧程序运行。只挑需要的高级变量写进 `.env`。
 离线现场用发行附带的 `thinglinks-edge-offline-<版本>-linux-<架构>.tar.gz`：先核对 `SHA256SUMS`，解包后 `./install.sh`（校验包与架构 → `docker load` → 准备访问地址与初始密码 → 等三个服务健康；Docker Engine 20.10+ 且有 Compose v2，不含 Docker 本体）。包内 `manifest.json` 列出随包 Node-RED 版本，离线现场只能用这几个建实例。
 
 检查：`docker compose ps -a`、实际管理入口和 `/healthz`；Manager、Docker 策略（`docker-proxy`）、网络保护（`network-isolation`）三种控制服务须对应同一发行，均为 healthy。初始化容器（`init-data`、`node-red-image`）`Exited (0)` 表示完成，不按服务崩溃处理。默认端口：管理 19100、编辑器 19200–19263（`EDITOR_PORT_MIN/MAX`）、实例宿主端口映射 30000–30999（`INSTANCE_PORT_MIN/MAX`）、网络保护健康 31555；数据根默认 `/data01/mqttsnet/thinglinks-edge`，须专用（macOS Docker Desktop 要改到共享路径下）。

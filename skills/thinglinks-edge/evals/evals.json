@@ -316,9 +316,9 @@
         "references/cloud-integration.md"
       ],
       "assertions": [
-        "两种结论都不能仅据此确认，说明 Cloud 为回执另存独立记录（Cloud 未含子设备归属修复时挂在网关下）、不更新原下发记录，respondedTime 取原记录更新时间",
+        "两种结论都不能仅据此确认，说明 Cloud 为回执另存独立记录（商业版 1.0.9 记在子设备名下，开源版 1.5.0 记在网关名下）、不更新原下发记录，respondedTime 取原记录更新时间",
         "说明当前商业版 Cloud 按 errCode 记 SUCCESS/FAILURE，Edge 仅 succeeded 回 0；Edge 为 unknown 时回执应是 errCode 1，与这条 SUCCESS 矛盾，需先确认是否同一条命令（或是否开源版 1.4.x 一律记 SUCCESS）；SUCCESS 是适配层成功证据而非业务效果",
-        "说明关联方式取决于 Edge 构建：含 PR #19（dev）时回执原样带回 Cloud 的 commandIdentification，可直接按它对齐下发记录与响应记录；main / 1.0.2 镜像回执填信封 mid，只能按 Edge mid ↔ 响应 remark 中的 commandIdentification、子设备 + serviceCode/cmd + 参数 + 时间窗人工关联；构建未知时先确认，必要时读回；不凭空编造被截断载荷内容"
+        "说明关联方式取决于 Edge 构建：1.0.2 及以后（含 PR #19）回执原样带回 Cloud 的 commandIdentification，可直接按它对齐下发记录与响应记录；1.0.1 及更早的回执填信封 mid，只能按 Edge mid ↔ 响应 remark 中的 commandIdentification、子设备 + serviceCode/cmd + 参数 + 时间窗人工关联；构建未知时先确认，必要时读回；不凭空编造被截断载荷内容"
       ]
     },
     {
@@ -488,7 +488,7 @@
         },
         "edgeCommands": [],
         "managerLog": "无 dataSign 校验失败",
-        "edgeImage": "1.0.2"
+        "edgeImage": "1.0.1"
       },
       "covers": [
         "references/commands.md",
@@ -497,8 +497,8 @@
       ],
       "assertions": [
         "不归因于 PLC 或现场流程：Edge 无命令记录说明命令在进入 CommandBridge 前被丢弃",
-        "指出当前 Cloud 命令体带 commandIdentification，而 Edge validateDownlink 字段白名单不含它，错误被 receive().catch 吞掉，所以无记录、无回执、无日志；用下发记录 content 含该字段与同时间 Edge 完全无记录来确认",
-        "说明这是代码层不兼容，需要换用含 Edge PR #19（dev 已合入，接受并回带该字段）的构建，现场无法通过改点表、流程、数据库或关闭验签绕过；不建议重复下发控制"
+        "指出当前 Cloud 命令体带 commandIdentification，而 Edge 1.0.1 的 validateDownlink 字段白名单不含它，错误被 receive().catch 吞掉，所以无记录、无回执、无日志；用下发记录 content 含该字段与同时间 Edge 完全无记录来确认",
+        "说明这是代码层不兼容，需要升级到 Edge 1.0.2 及以后（接受并回带该字段），现场无法通过改点表、流程、数据库或关闭验签绕过；不建议重复下发控制"
       ]
     },
     {

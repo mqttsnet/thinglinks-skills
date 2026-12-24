@@ -3,7 +3,8 @@
  * Validate ThingLinks skills — frontmatter + References Index integrity.
  *
  * Checks, per skill under `skills/<name>/`:
- *   1. SKILL.md has frontmatter with `name` (matching the dir) and a non-trivial `description` (the trigger).
+ *   1. SKILL.md has frontmatter with `name` (matching the dir) and a non-trivial `description` (the trigger)
+ *      of at most 1024 characters — it is loaded into every session, whether or not the skill is used.
  *   2. Every `references/<x>.md` linked from SKILL.md actually exists (no dangling links).
  *   3. Every file in `references/` is linked from SKILL.md (no orphan references).
  *   4. Optional `lint.json` purity rules hold — declared per skill, e.g. reference
@@ -26,6 +27,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS_DIR = join(ROOT, 'skills');
+
+const MAX_DESCRIPTION = 1024;
 
 let errors = 0;
 const fail = (msg) => {
@@ -81,7 +84,10 @@ for (const name of skills) {
     else if (fm.name !== name) fail(`${name}: frontmatter name '${fm.name}' != directory '${name}'`);
     if (!fm.description || fm.description.length < 40)
       fail(`${name}: frontmatter 'description' missing or too short — it is the auto-trigger`);
-    if (fm.name === name && (fm.description || '').length >= 40) pass('frontmatter (name + trigger description)');
+    const length = [...(fm.description || '')].length;
+    if (length > MAX_DESCRIPTION)
+      fail(`${name}: frontmatter 'description' is ${length} characters, over the ${MAX_DESCRIPTION} limit`);
+    if (fm.name === name && length >= 40 && length <= MAX_DESCRIPTION) pass('frontmatter (name + trigger description)');
   }
 
   // 2) References Index links resolve (supports domain subdirs, e.g. references/iot/x.md)

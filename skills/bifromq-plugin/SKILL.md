@@ -1,135 +1,64 @@
 ---
 name: bifromq-plugin
 description: >
-  Use when modifying, reviewing, configuring, packaging, or troubleshooting the
-  ThingLinks BifroMQ 3.3.5 PF4J plugins, in either the Commercial edition repo
-  bifromq-plugin-pro or the Open Source monorepo directory thinglinks/bifromq-plugin/:
-  MQTT 3/5 authentication and ACL (BifromqAuthProviderPluginAuthProvider, ACL metadata
-  rules, Caffeine ACL cache, extendedAuth), broker events to Kafka for thinglinks-mqs
-  (TOPIC_MAP, EventProcessorFactory, PING_REQ heartbeat, DISTED uplink), setting and
-  resource-throttler providers (MsgPubPerSec, DebugModeEnabled, -Dsetting_provide_init_value),
-  plugin logback.xml and config loading (classpath config.yaml vs ./conf/standalone.yml),
-  standalone.yml provider FQN registration, product-config.sh / .thinglinks-product.env
-  versions and the JDK 25 target, or release ZIP contents.
+  Use when changing, configuring, packaging or troubleshooting the ThingLinks BifroMQ 3.3.5 PF4J
+  plugins (bifromq-plugin in the Open Source monorepo, bifromq-plugin-pro in Commercial): MQTT
+  authentication and ACL, broker events to Kafka for thinglinks-mqs, setting and resource-throttler
+  providers, plugin config.yaml versus ./conf/standalone.yml, Logback assembly, product-config.sh
+  versions, JDK 25 target and release ZIP contents. Trigger on BifroMQ 插件, 设备认证被拒, ACL 不生效/一直被拒,
+  上行丢消息/DISTED, PING_REQ 心跳, 插件配置不生效, UnsupportedClassVersionError, 插件打包.
 ---
 
-# ThingLinks BifroMQ Plugin
+# ThingLinks BifroMQ 插件
 
-Four PF4J plugins target BifroMQ 3.3.5. The auth, event and setting SPIs live in
-`com.baidu.bifromq.plugin.*`; the 3.3.5 resource-throttler SPI is
-`com.bifromq.plugin.resourcethrottler.*` (no `baidu`) — do not "normalise" it. Do not copy
-4.x `org.apache.bifromq.*` examples; source comments that mention `org.apache.bifromq` are
-4.0 upgrade notes, not current imports.
+四个 PF4J 插件,对应 BifroMQ 3.3.5。两版代码基本相同,差异在版本、授权文件、auth 插件的日志依赖和 `DISTED` 的处理。
+商业版开发分支另有面向 BifroMQ 4.0.1 的 `bifromq-platform-plugin` 与 `bifromq-guard-plugin`,本 skill 还没有覆盖,以仓内 README 和源码为准。
 
-## Editions and Java Target
+> 先查官网(页面都是 Markdown):[插件开发](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md) ·
+> [部署 MQTT 服务](https://thinglinks.mqttsnet.com/deploy/bifromq.md) ·
+> [Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md) ·
+> [消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)。
+> 这里只写官网没有的代码细节;不一致时以当前源码为准。
 
-The Java sources are identical in both editions; they differ in versions, licence files,
-README files and the items below.
-
-| | Commercial edition | Open Source edition |
+| 模块 | SPI | 现状 |
 | --- | --- | --- |
-| Location | `bifromq-plugin-pro` (repository root) | `thinglinks` monorepo, `bifromq-plugin/` |
-| Java target | JDK 25 | JDK 25 from 1.5.0; 1.4.x and earlier: JDK 17 |
-| Release version bump | `scripts/product-config.sh set-version` / `set-util-version` | monorepo root `scripts/bump-version.sh <version>` (six components + Util) |
-| Auth plugin logging deps | `thinglinks-core` pulls `spring-boot-starter-aspectj` (and Spring Boot logging) into the ZIP; outside the broker, initialising SLF4J with that classpath fails with `AbstractMethodError` in Spring Boot's `RootLogLevelConfigurator` (verify inside a real broker before relying on it) | 1.5.0 excludes `spring-boot-starter-aspectj` in `auth-plugin-context/pom.xml` and declares `logback-classic` |
-| Licence | `LICENSE` = thinglinks 商业版许可协议; POM licence blocks `thinglinks Commercial License`; ZIPs carry no `LICENSE`/`NOTICE` | Apache License 2.0; ZIPs add component-root `LICENSE` and `NOTICE` |
+| `bifromq-auth-provider-plugin` | `IAuthProvider` | MQTT 3/5 认证与发布、订阅、取消订阅的 ACL |
+| `bifromq-event-collector-plugin` | `IEventCollector` | broker 事件写 Kafka,供 `thinglinks-mqs` 消费 |
+| `bifromq-setting-provider-plugin` | `ISettingProvider` | 四个**全局**内存配置,不分租户 |
+| `bifromq-resource-throttler-plugin` | `IResourceThrottler` | 只接通了 SPI,`hasResource()` 恒为 `true`,不限流 |
 
-Both editions' plugin sources carry the MqttsNet copyright and Apache License 2.0 file
-header (`Copyright 2019-present MqttsNet`); new source files use the same header, not the
-"The BifroMQ Authors" header that the plugin template generates.
+## 工作规则
 
-Read `THINGLINKS_JAVA_VERSION` from `.thinglinks-product.env`. It is rendered into
-`maven.compiler.release` of the root POM and the four plugin parent POMs, each with a
-`maven-enforcer` `requireJavaVersion [${maven.compiler.release},)` rule, so an older build JDK
-fails at `validate`. The BifroMQ host JVM must be at least that major version, otherwise PF4J
-fails with `UnsupportedClassVersionError`. Change it only through
-`scripts/product-config.sh set-java-version <major>`, never by editing POMs.
+1. `report`、`provide`、`hasResource`、`auth` / `check` 的入口都在 broker 线程上,不能加阻塞 I/O;现有 `INFO` 日志也是同步写文件。
+2. 先查实际生效的配置:`classpath:/config.yaml` 加 `./conf/standalone.yml` 的顶层覆盖。ZIP 里的 `conf/config.yaml` 不是配置来源。
+3. 改事件要同时看 `EventType`、`TOPIC_MAP`、处理器、`EventTypeEnum`、消息头和 mqs。
+4. 版本只用 `scripts/product-config.sh` 改(开源版发版号走根 `bump-version.sh`);仓内不写发行版本名称。
+5. 没有 JUnit 用例,也没有包内容检查脚本,发布前手工 `unzip -l` 并在真实 BifroMQ 里冒烟。
 
-The community image `mqttsnet-community/bifromq:3.3.5` (Aliyun registry) ships JDK 17.0.2 and
-amd64 only, so it cannot load the JDK 25 plugins of Commercial 1.0.9 / Open Source 1.5.0. Build an
-image that copies its `/home/bifromq` onto `eclipse-temurin:25-jre` and starts
-`./bin/standalone.sh start -fg`; the 2026-12 local dev environment runs exactly that. The upstream
-`bifromq/bifromq` image was not checked.
+## 容易写错的地方
 
-## Components
-
-| Module | SPI | Current responsibility |
-| --- | --- | --- |
-| `bifromq-auth-provider-plugin` | `IAuthProvider` | MQTT 3/5 authentication and PUB/SUB/UNSUB ACL |
-| `bifromq-event-collector-plugin` | `IEventCollector` | broker events to Kafka for `thinglinks-mqs` |
-| `bifromq-setting-provider-plugin` | `ISettingProvider` | four global, in-memory broker settings |
-| `bifromq-resource-throttler-plugin` | `IResourceThrottler` | SPI wiring only; `hasResource()` always returns `true` |
-
-## Working Rules
-
-1. Identify synchronous broker callbacks (`report`, `provide`, `hasResource`, the entry of
-   `auth`/`check`); never add blocking I/O there — and the current Logback setup makes
-   every `INFO` line synchronous file I/O (see runtime safety).
-2. Trace effective configuration first: `classpath:/config.yaml` plus a top-level,
-   non-recursive override from `./conf/standalone.yml`. The ZIP's `conf/config.yaml` is not
-   a configuration source.
-3. Review `EventType`, `TOPIC_MAP`, processor, `EventTypeEnum` action, headers and mqs together.
-4. Release with the repository's own steps (`docs/产品配置快捷操作.md`) plus a manual
-   `unzip -l`; no logging-security or ZIP-content test script exists in either edition.
-5. Do not write edition names into tracked plugin files; `product-config.sh check`, also bound
-   to Maven `validate`, rejects them outside the protected paths.
-
-## Critical Boundaries
-
-- Authentication denies on anything except a 2xx response whose `certificationResult` is
-  true: timeouts, network errors, non-2xx and unparseable bodies all reject.
-- `extendedAuth` (MQTT 5 enhanced authentication) has `@Override` commented out but still
-  overrides the SPI default, and returns a hard-coded `Success` for tenant `thinglinks`.
-  Treat it as an authentication bypass, not a feature. Pending merge: branch
-  `hotfix/2026.12-bifromq-auth-disted` (Commercial) / `fix/bifromq-auth-disted` (Open Source)
-  overrides it explicitly to reject every enhanced-auth request with `NotAuthorized`.
-- ACL: disabled ACL (the packaged default) and `tenantWhitelist` are explicit bypasses.
-  Applicable metadata rules with no topic match deny without HTTP; missing, inapplicable or
-  malformed rules fall back to async HTTP; only HTTP 200 allows. HTTP failures and non-200
-  return a normal `false`, which is cached for `expireAfterWrite` like any decision.
-- The ACL cache key is `clientId|action|topic` without `tenantId`; `refreshAfterWrite` exists
-  in configuration but the Caffeine builder never applies it.
-- `report()` clones the reused event and captures `hlc()`/`utc()` before dispatch. The
-  64-worker queue is unbounded, `close()` drops queued events, and a batched `DISTED` event
-  becomes one Kafka record carrying one message. Pending merge on the same branches:
-  `AbstractEventProcessor.buildEventDataList` lets one event emit several records, and
-  `DistedEventProcessor` emits one record per message, walked sequentially.
-- Effective Kafka producer settings depend on whether `standalone.yml` overrides
-  `eventCollectorConfig` (packaged: `acks=all`, idempotent; Java defaults: `acks=1`, not
-  idempotent).
-- `-Dsetting_provide_init_value=true` is required for the custom settings and the
-  `PING_REQ` heartbeat. Settings are global; `MsgPubPerSec=1000` and
-  `MaxTopicFiltersPerSub=100` are already the BifroMQ 3.3.5 maxima.
-- Logging is not isolated per plugin: entry classes apply `conf/logback.xml`
-  (`scan="true"`) to `LoggerFactory.getILoggerFactory()` without a reset; the context
-  classes' private `new LoggerContext()` never loads a config and is never used; `pluginId`
-  is a JVM-global system property. Do not claim isolation or a reset-based sequence.
-- Never log full YAML/config objects, passwords, certificates, ACL metadata, tokens or JAAS
-  strings. The current code still logs several of these; remove them, do not copy them.
+- SPI 包名:三个是 `com.baidu.bifromq.plugin.*`,限流是 `com.bifromq.plugin.resourcethrottler.*`。3.3.5 的插件不要照抄 4.x 的 `org.apache.bifromq.*`。
+- 认证只认 2xx 且 `certificationResult=true`,其余一律拒绝。不要说平台支持 MQTT 5 增强认证。
+- ACL 默认关闭;拒绝结果也会缓存;缓存键不含租户;`refreshAfterWrite` 不生效。
+- `report()` 必须先 `clone()` 事件并取好 `hlc()` / `utc()` 再入队。
+- 一次 `DISTED` 带多条消息时,开源版 1.5.0 只发出一条记录,其余丢失;商业版 1.0.9 逐条发。
+- `-Dsetting_provide_init_value=true` 必须带,否则自定义配置和 `PING_REQ` 心跳都不生效。
+- 1.5.0 / 1.0.9 的插件要 JDK 25,社区镜像自带 JDK 17,要按官网部署页换基础镜像。
+- 不在日志里输出完整配置、口令、证书、ACL 元数据和 JAAS。
 
 ## References Index
 
-| File | Content | Read when |
+| File | Content | When to read |
 | --- | --- | --- |
-| [references/auth-acl.md](references/auth-acl.md) | authentication, `extendedAuth`, ACL fast/fallback paths, cache truth | changing connect auth or PUB/SUB/UNSUB checks |
-| [references/event-collector.md](references/event-collector.md) | event map, Kafka contract and producer config, queue and delivery limits | changing broker events or mqs ingestion |
-| [references/setting-throttler.md](references/setting-throttler.md) | setting callback, ranges and current throttler behaviour | changing broker settings or limits |
-| [references/deploy-config.md](references/deploy-config.md) | effective config sources, override keys, registration, JVM | configuring or deploying plugins |
-| [references/runtime-safety.md](references/runtime-safety.md) | current Logback assembly and its risks, target state, sensitive data, hot paths | reviewing runtime, logging or security changes |
-| [references/build-release.md](references/build-release.md) | manifest, `product-config.sh` commands, release steps, ZIP contents | upgrading versions or preparing a release |
+| [auth-acl.md](references/auth-acl.md) | 认证拒绝、增强认证、ACL 判定、缓存与错误语义 | 改认证或 ACL,查设备被拒 |
+| [event-collector.md](references/event-collector.md) | `report()` 路径、`DISTED`、producer 两套默认值、可靠性边界 | 改事件、查上行丢失 |
+| [setting-throttler.md](references/setting-throttler.md) | 四个配置的默认值与范围、限流器现状 | 改 broker 参数或限流 |
+| [deploy-config.md](references/deploy-config.md) | 配置读取顺序与静默回退、注册、部署后检查 | 配置不生效 |
+| [runtime-safety.md](references/runtime-safety.md) | 日志装配风险、不得写日志的内容、热路径 | 改日志,做性能或安全评审 |
+| [build-release.md](references/build-release.md) | `product-config.sh` 子命令、ZIP 人工检查 | 升版本、发包 |
 
-## Asset
-
-`assets/standalone-register.yml` contains the three provider FQNs, the event-collector note
-and the required JVM flag, without deployment credentials.
+`assets/standalone-register.yml` 是三个 provider 的注册片段和必需的 JVM 参数,不含凭据。
 
 ---
 
-> 📌 **Last verified**: 2026-12-19, against the Commercial edition `bifromq-plugin-pro`
-> (`feature/2026.12-feature-syncCode` incl. the licence standardisation `66ee047` and the
-> source-header change `9358855`) and the Open Source monorepo `bifromq-plugin/`
-> (`feature/202612_v1.5`, 1.5.0 release candidate; `main` is 1.4.0), plus the BifroMQ 3.3.5
-> SPI sources. Versions, the Java target and SPI packages come from `.thinglinks-product.env`
-> and the POMs — re-check them there. The community-image JDK note and the CONNACK codes in
-> `auth-acl.md` (2026-12-20) come from the local dev environment's BifroMQ Dockerfile and a
-> wrong-password connect test, consistent with `Reject.Code.NotAuthorized` / `Failed.Code.NotAuthorized`.
+> 📌 **最后核对**:2026-12-24(`DISTED`、增强认证、模块清单),其余 2026-12-22;商业版 `feature/2026.12-feature-syncCode`(1.0.9)与开源版 `feature/202612_v1.5`(1.5.0 RC),各篇页脚写明各自核对的部分。

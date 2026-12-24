@@ -37,17 +37,18 @@ This repository collects the official skills for the **[ThingLinks](https://gith
 
 ## 🚀 Install
 
-Via the [Skills CLI](https://skills.sh/) — install only the skills you need:
+Install all skills at once with the [Skills CLI](https://skills.sh/) (needs Node.js). Your agent only reads the ones a task needs:
 
 ```bash
-# Global (-g) — available in all projects; drop -g for the current project only
+# Global; list only the tools you use after -a
+npx -y skills add mqttsnet/thinglinks-skills --skill '*' -g -y -a claude-code codex cursor trae trae-cn
+```
+
+Update them later, or install a single skill:
+
+```bash
+npx -y skills update -g -y
 npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-edge -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-util  -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-web   -g
-npx skills add mqttsnet/thinglinks-skills@bifromq-plugin   -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-workspace -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ```
 
 Once installed, a skill **auto-triggers** in your agent when relevant — e.g. when you mention ThingLinks, rule scripts, device uplink/downlink, thing models, device shadow, gateway/auth/multi-tenant, cache/locks, sensitive-field encryption, Kafka/RocketMQ, GB28181 video, BifroMQ auth/ACL, or the corresponding modules.
@@ -64,16 +65,15 @@ Once installed, a skill **auto-triggers** in your agent when relevant — e.g. w
 ```
 
 Repo-level tooling: `scripts/validate.mjs` (CI: frontmatter, References Index, relative and bare
-reference paths, workflow `requires`, per-skill `lint.json` purity) and `scripts/pack-playbooks.mjs`
-(bundles `thinglinks-ai` runtime playbooks into one pasteable text blob for a hosted runtime).
+reference paths, workflow `requires`, per-skill `lint.json` purity), `scripts/check-docs-links.mjs`
+(links to the docs site still exist; needs network) and `scripts/pack-playbooks.mjs` (bundles
+`thinglinks-ai` runtime playbooks into one pasteable text blob for a hosted runtime).
 
-- `thinglinks-cloud` — 44 references across **`system/` · `security/` · `iot/` · `video/`** (including service-to-service RPC and signing, gateway API registration, product configuration, internal API governance, job scheduling, platform/enterprise administration, the SOP open platform, scene linkage, alarms and notifications, data bridging, rule plugins, device/product administration, IoT SIM cards, runtime debugging, device access/testing) + 3 Groovy skeletons + Mermaid diagrams
-- `thinglinks-edge` — 11 references for onboarding, protocols, Cloud diagnosis, presence, commands, alarms, Edge MCP, roles and system settings, operations, troubleshooting and development; an intake worksheet and behavioral cases
-- `thinglinks-util` — 15 references (protocol / Groovy / cache / encryption / core / Kafka / RocketMQ / databridge / cloud-starter / tds extend-db / build-release, plus a catalogue of all 35 modules, the server web foundation, input protection and thread pools)
-- `thinglinks-web` — 11 references (structure / api / routing-permission / conventions / components / IoT pages / video pages / platform and enterprise pages / script debug / scene linkage and notifications / product-build security)
-- `bifromq-plugin` — 6 references (auth-ACL / events / setting-throttler / deployment / runtime safety / build-release)
-- `thinglinks-workspace` — 1 reference (`security-baseline` hard-requirements checklist)
-- `thinglinks-ai` — 42 references (orchestration by domain, boundaries, scenario workflows, server build rules) + drift-check and evals-check scripts
+**Docs first.** Concepts, console operations, configuration and deployment live on the official docs site,
+[thinglinks.mqttsnet.com](https://thinglinks.mqttsnet.com), which agents can read directly: the page list is
+[`/llms.txt`](https://thinglinks.mqttsnet.com/llms.txt), and appending `.md` to a page address returns its Markdown.
+The skills link to those pages and only carry what the docs do not: where the code and log anchors are, how the two
+editions differ, known defects, and mistakes that are easy to make when changing the code.
 
 ## 🏷️ Naming convention
 
@@ -100,7 +100,8 @@ PRs welcome! Please:
 
 - Keep each `references/*.md` focused on **one** subtopic — don't bloat `SKILL.md`; add a reference and link it from the index.
 - Base content on **real code**. For volatile field names / signatures, note _"verify against `com.mqttsnet.thinglinks.*`"_ rather than hardcoding.
-- Keep the `description:` in each `SKILL.md` frontmatter rich and scenario-specific — it is the trigger.
+- Link to the official docs instead of restating them; write down only what they do not cover.
+- Keep the `description:` in each `SKILL.md` frontmatter scenario-specific and within 1024 characters — it is the trigger, and it is loaded into every session.
 - One skill = one repository (follow the naming convention above).
 
 ## 📄 License

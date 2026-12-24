@@ -1,121 +1,45 @@
-# Event Collector
+# 事件采集
 
-`BifromqEventCollectorPluginEventProvider` implements `IEventCollector`. It needs no FQN in
-`standalone.yml`: per the plugin README, BifroMQ loads every `IEventCollector` extension it
-finds (verify against the BifroMQ 3.3.5 documentation).
+> 官网:[消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)、[消费设备事件](https://thinglinks.mqttsnet.com/develop/integration/device-event.md)、[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)。本篇只写官网没有的代码细节。
 
-## `report()` Path
+`BifromqEventCollectorPluginEventProvider implements IEventCollector`。
 
-- The SPI reuses the event object after `report()` returns, so the provider first calls
-  `eventObj.clone()` (a shallow copy).
-- It reads `hlc()` and `utc()` (`utc = hlc >>> 16`) from the clone on the calling broker
-  thread, logs the event at `INFO`, and enqueues `dispatch(event, hlc, utc)` on `TaskQueue`.
-  Keep the clone and pass the captured values on; never read from `eventObj` in a worker.
-- `dispatch` runs on a worker: it looks up `TOPIC_MAP` and `EventProcessorFactory`; when
-  either is missing the event is dropped with a `WARN`. BifroMQ reports every event type, so
-  each unmapped high-frequency event (for example `DELIVERED`, `PUB_ACKED`, `MATCHED`) still
-  costs one `INFO` in `report()` and one `WARN` in the worker.
+## `report()` 路径
 
-## Routing Contract
+- broker 在 `report()` 返回后复用事件对象,所以先 `clone()`,并在 broker 线程读好 `hlc()` / `utc()` 再入 `TaskQueue`。worker 里不要读原对象。
+- `TOPIC_MAP` 与 `EventProcessorFactory` 各登记同一批 29 种事件(工厂 Javadoc 仍写 27)。没登记的丢弃:`DELIVERED`、`PUB_ACKED`、
+  `MATCHED` 等高频事件每条白白打一个 `INFO` 加一个 `WARN`;`OUT_OF_TENANT_RESOURCE`、`OVERFLOWED` 等也丢。
+- 消息体 `eventType`:`CONNECT` / `DISCONNECT` / `KICKED` / `CLOSE`(18 种被动断开)/ `SUBSCRIBE` / `UNSUBSCRIBE` / `PUBLISH` /
+  `DISPATCH_ERROR` / `PING`;认证失败和会话起止三类是空串。
+- `mqtt.client.unauthorized`、`mqtt.session.start` / `stop` **没有 `.topic` 后缀**,改名要同步改 mqs 审计消费者。
+  前缀 `KAFKA_TOPIC_PREFIX = "mqtt"` 是跨服务协议常量,`product-config.sh check` 会校验它和 `topic("suffix")` 写法。
+- key 为 clientId;64 个 worker 会打乱顺序,下游只能按 `eventHlc` 排序。`aclRule` 随每条客户端事件进 Kafka,按敏感数据对待。
 
-`TOPIC_MAP` and `EventProcessorFactory` both register the same 29 event types (the factory
-Javadoc still says 27).
+## ⚠️ `DISTED` 带多条消息
 
-| `EventType` | Body `eventType` | Kafka topic |
+- **开源版 1.5.0**:处理器把一次 `Disted` 事件的多条消息写进同一个 `HashMap`,只发出内容不确定的一条,**其余上行丢失**。
+- **商业版 1.0.9**:`AbstractEventProcessor.buildEventDataList` 允许一个事件发多条,`DistedEventProcessor` 按消息逐条顺序发,多条记录共享 `reqId`。
+
+`payload`(Base64)和 `payloadHex` 各带一份。
+
+## Producer 配置
+
+两套默认值不一样(`KafkaMessageSender` 先套 Java 默认,再用生效配置里显式写的字段覆盖):
+
+| | Java `applyProductionDefaults` | 打包的 `classpath:/config.yaml` |
 | --- | --- | --- |
-| `CLIENT_CONNECTED` | `CONNECT` | `mqtt.client.connected.topic` |
-| `BY_CLIENT` | `DISCONNECT` | `mqtt.client.disconnect.topic` |
-| `KICKED` | `KICKED` | `mqtt.device.kicked.topic` |
-| 18 passive disconnects¹ | `CLOSE` | `mqtt.server.disconnect.topic` |
-| `SUB_ACKED` / `UNSUB_ACKED` | `SUBSCRIBE` / `UNSUBSCRIBE` | `mqtt.subscription.acked.topic` / `mqtt.unsubscription.acked.topic` |
-| `DISTED` | `PUBLISH` | `mqtt.distribution.completed.topic` |
-| `DIST_ERROR` | `DISPATCH_ERROR` | `mqtt.distribution.error.topic` |
-| `PING_REQ` | `PING` | `mqtt.ping.req.topic` |
-| `NOT_AUTHORIZED_CLIENT` | `""` (empty) | `mqtt.client.unauthorized` |
-| `MQTT_SESSION_START` / `MQTT_SESSION_STOP` | `""` (empty) | `mqtt.session.start` / `mqtt.session.stop` |
+| `acks` / 幂等 | `1` / false | `all` / true |
+| `linger.ms` / `batch.size` | 20 / 131072 | 50 / 16384 |
+| 压缩 / 缓冲 | lz4 / 256 MiB | snappy / 32 MiB |
 
-¹ `BY_SERVER`, `IDLE`, `BAD_PACKET`, `CLIENT_CHANNEL_ERROR`, `EXCEED_PUB_RATE`,
-`EXCEED_RECEIVING_LIMIT`, `INBOX_TRANSIENT_ERROR`, `INVALID_TOPIC`, `INVALID_TOPIC_FILTER`,
-`MALFORMED_TOPIC`, `MALFORMED_TOPIC_FILTER`, `NO_PUB_PERMISSION`, `PROTOCOL_VIOLATION`,
-`RE_AUTH_FAILED`, `RESOURCE_THROTTLED`, `SERVER_BUSY`, `TOO_LARGE_SUBSCRIPTION`,
-`TOO_LARGE_UNSUBSCRIPTION`.
+`standalone.yml` 里一旦有 `eventCollectorConfig`,就整段替换打包配置,**没写的字段回到左列**。
+`transactionIdPrefix`、序列化器字段解析了但不生效。SASL 协议必须同时给 `sasl.jaas.config`。
 
-The last three topics have no `.topic` suffix and an empty business action; per the provider
-comment, mqs reads them with log-only audit consumers. Do not rename them without changing
-those consumers.
+## 可靠性边界
 
-- The prefix is the cross-service protocol constant `KAFKA_TOPIC_PREFIX = "mqtt"`, not an
-  edition name. `product-config.sh check` fails if it changes or if a `TOPIC_MAP.put` does not
-  use `topic("suffix")`.
-- Not mapped, therefore dropped: for example `OUT_OF_TENANT_RESOURCE`, the access-control
-  events (`PUB_ACTION_DISALLOW`, …), channel-closed events other than `NOT_AUTHORIZED_CLIENT`,
-  and inbox `OVERFLOWED`.
-- Adding an event needs a `TOPIC_MAP` entry, a processor registered in the factory, an
-  `EventTypeEnum` business action, and a matching mqs consumer/parser.
+`TaskQueue` 是 64 个 worker + **无界队列**(过载只涨内存);`close()` 用 `shutdownNow()` 丢弃排队事件;发送失败只打 `ERROR`,
+没有本地 outbox。不要说端到端不丢。
 
-## Kafka Message Contract
+---
 
-- The body (Jackson JSON) holds the processor fields plus `eventType`, `eventTime` and
-  `eventTimeStr` (worker processing time), `eventHlc`, `eventUtc`, `success: "success"` and
-  `traceId`.
-- Client events copy `ClientInfo`: `tenantId`, `aclRule`, `ver`/`version`, `clientId`,
-  `userId`, `channelId`, `address`, `broker`, `sessionType`. `aclRule` is the ACL rule JSON
-  set at authentication, so authorization data rides on every record; topic ACLs and
-  consumers must treat it as sensitive.
-- Headers: `X-Trace-Id` always; `X-Tenant-Id` when the tenant is not blank.
-- Key: `clientId` when not blank, otherwise the default partitioner. This spreads load and
-  helps per-device troubleshooting; it does not restore FIFO after 64 workers reorder work.
-  Downstream ordering must use `eventHlc`.
-- `DISTED` produces **one record per `Disted` event**. The processor walks every publisher
-  pack and message but writes them all into one `HashMap` — the inner loops even use
-  `parallelStream()` on that non-thread-safe map — so a batched event carrying several
-  messages is delivered as one record with one, nondeterministic, message. The payload is
-  sent twice (`payload` Base64 and `payloadHex`). Do not claim per-message uplink delivery
-  until this is fixed.
-- Pending merge (`hotfix/2026.12-bifromq-auth-disted` / `fix/bifromq-auth-disted`):
-  `AbstractEventProcessor` gains `buildEventDataList(Event)` (default: the single
-  `buildEventData` map) and sends each element as its own record with its own `traceId`;
-  `DistedEventProcessor` overrides it to emit **one record per message**, walking
-  publisher → topic pack → message sequentially and copying the common fields (`reqId`,
-  `fanout`, publisher metadata) into a fresh map each time. An event without messages still
-  yields one record with only the distribution result. All other processors keep one record
-  per event. Downstream consumers should then expect several records sharing one `reqId`.
-
-## Kafka Producer Configuration
-
-`KafkaMessageSender` applies Java defaults first, then any explicit producer field from the
-effective configuration.
-
-| Property | Java `applyProductionDefaults` | Packaged `classpath:/config.yaml` |
-| --- | --- | --- |
-| `acks` | `1` | `all` |
-| `enable.idempotence` | `false` | `true` |
-| `compression.type` | `lz4` | `snappy` |
-| `batch.size` | 131072 | 16384 |
-| `linger.ms` | 20 | 50 |
-| `buffer.memory` | 256 MiB | 32 MiB |
-| `retries` | 5 | 5 |
-| `delivery.timeout.ms` / `request.timeout.ms` | 30000 / 15000 | 120000 / 30000 |
-| `max.block.ms` | Kafka default | 60000 |
-
-- With only the packaged configuration, the right column applies (`acks=all`, idempotent).
-- An `eventCollectorConfig` section in `./conf/standalone.yml` replaces the packaged section
-  as a whole; producer fields it omits fall back to the Java column, not to packaged values.
-- `transactionIdPrefix`, `keySerializer` and `valueSerializer` are parsed but never applied:
-  there are no transactions and `StringSerializer` is fixed.
-- SASL uses `securityProtocol`, `sasl.mechanism` and `sasl.jaas.config`; `isValid()` requires a
-  JAAS string whenever the protocol starts with `SASL`.
-
-## Throughput and Delivery Limits
-
-- `TaskQueue` runs 64 looping workers on an unbounded `LinkedBlockingQueue`; overload grows
-  memory instead of applying rejection or backpressure.
-- `close()` calls `shutdownNow()`, which interrupts workers and drops queued events, then
-  closes the producer.
-- Each event logs `INFO` once on the broker thread and up to four more times in the worker
-  (start, processing, sent, completed); see the runtime safety reference for what an `INFO`
-  line costs with the current appenders.
-- Asynchronous send failures are logged at `ERROR`; there is no local outbox or replay queue.
-
-This is not an end-to-end lossless delivery guarantee. Capacity, shutdown and Kafka-outage
-behaviour need explicit tests before stronger reliability claims.
+> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 Java 源码相同),`DistedEventProcessor` 与合入状态 2026-12-22 复查。

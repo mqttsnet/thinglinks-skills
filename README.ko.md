@@ -37,17 +37,18 @@ Agent Skills 는 특정 도메인에 대한 **깊고 온디맨드한 컨텍스�
 
 ## 🚀 설치
 
-[Skills CLI](https://skills.sh/) 로 필요한 skill 만:
+[Skills CLI](https://skills.sh/) 로 한 번에 모두 설치합니다(Node.js 필요). 에이전트는 작업에 필요한 것만 읽습니다:
 
 ```bash
-# 전역(-g); -g 를 빼면 현재 프로젝트에만
+# 전역 설치. -a 뒤에는 사용하는 도구만 남기세요
+npx -y skills add mqttsnet/thinglinks-skills --skill '*' -g -y -a claude-code codex cursor trae trae-cn
+```
+
+업데이트하거나 하나만 설치하려면:
+
+```bash
+npx -y skills update -g -y
 npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-edge -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-util  -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-web   -g
-npx skills add mqttsnet/thinglinks-skills@bifromq-plugin   -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-workspace -g
-npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ```
 
 설치 후, 관련 주제(ThingLinks, 규칙 스크립트, 디바이스 업/다운링크, 사물 모델, 디바이스 섀도우, BifroMQ auth/ACL, `mqs` / `rule` / `link` / `broker` 모듈 등)를 언급하면 skill 이 **자동 트리거** 됩니다.
@@ -61,6 +62,8 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-ai        -g
 ├── assets/            # 복붙용 스타터(필요 시)
 └── agents/openai.yaml # 크로스툴 인터페이스(Codex / OpenAI agents)
 ```
+
+**공식 문서 우선.** 개념·조작·설정·배포는 [thinglinks.mqttsnet.com](https://thinglinks.mqttsnet.com) 에 있으며 에이전트가 직접 읽을 수 있습니다(목록은 [`/llms.txt`](https://thinglinks.mqttsnet.com/llms.txt), 각 페이지는 주소 뒤에 `.md` 를 붙이면 Markdown). skill 에는 문서에 없는 코드 위치, 에디션 차이, 알려진 결함, 구현 시 주의점만 담습니다.
 
 ## 🤝 기여
 
