@@ -3,7 +3,7 @@
 > 官网:[分层与编码规范](https://thinglinks.mqttsnet.com/develop/backend/conventions.md)、[缓存](https://thinglinks.mqttsnet.com/develop/backend/cache.md)、[异步、锁与事务](https://thinglinks.mqttsnet.com/develop/backend/async-lock-transaction.md)、[数据库设计与变更](https://thinglinks.mqttsnet.com/develop/engineering/database-change.md)、[功能权限](https://thinglinks.mqttsnet.com/develop/platform/function-permission.md)。步骤和示例在官网,本篇只写要求、代码位置和两版差异。
 
 **通用规则**对所有工程生效;**后端规则**对 cloud 与 util 的 Java 代码生效。
-前端另按[前端开发规范](https://thinglinks.mqttsnet.com/develop/frontend/standards.md);BifroMQ 插件和 Edge 的代码细节按各自的技能。
+前端另按[前端开发规范](https://thinglinks.mqttsnet.com/develop/frontend/standards.md)和[默认 UI 规则](../../thinglinks-web/references/ui-design.md);BifroMQ 插件和 Edge 的代码细节按各自的技能。
 已有代码里不符合的地方不作参考,改到那个文件时一起修正,不专门做大范围重构。
 
 ## 通用规则

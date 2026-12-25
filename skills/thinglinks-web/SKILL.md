@@ -6,9 +6,11 @@ description: >
   operations (devOperation) and enterprise (basic) pages, defHttp calls, menu-driven routes,
   permission codes and gateway API registration, shared components, rule-script debug panel,
   scene-linkage and notification editors, the MCP credential page, i18n, Jest, product manifest
-  and build gates. Gives page-to-source maps and pitfalls the official docs do not cover.
+  and build gates. Gives page-to-source maps, the default UI design rules for the Web and Edge
+  consoles, and pitfalls the official docs do not cover.
   Trigger on ThingLinks 前端/控制台/Vue 页面, 接口 403/401, 参数传不到后端, 菜单/按钮权限, 播放器/对讲/回放,
-  物模型表单, 脚本调试面板, 通知模板, 企业端/运营端页面, 切换企业, 生产构建丢组件, 产品清单.
+  物模型表单, 脚本调试面板, 通知模板, 企业端/运营端页面, 切换企业, 生产构建丢组件, 产品清单,
+  页面设计/UI 风格/布局/配色/按钮样式/做得好看一点.
 ---
 
 # ThingLinks Web(管理控制台)
@@ -16,6 +18,7 @@ description: >
 开源版 `thinglinks/thinglinks-web` 与商业版 `thinglinks-web-pro` 的 `src/` 几乎一致,差异见 [project-structure](references/project-structure.md)。
 
 **改代码前先读[通用规则](../thinglinks-cloud/references/coding-rules.md#通用规则)和官网[前端开发规范](https://thinglinks.mqttsnet.com/develop/frontend/standards.md)**。
+**做页面或改样式前先读[默认 UI 规则](references/ui-design.md)**:用户没指定风格时,颜色、布局、组件和动效都按它来。
 
 ## 先查官网
 
@@ -50,6 +53,7 @@ description: >
 | [routing-permission.md](references/routing-permission.md) | params / data 规则、动态路由、权限匹配、敏感路由、少见的 401 / 403 / 400 | 写接口调用,查 400 / 401 / 403 |
 | [page-map.md](references/page-map.md) | 菜单 → 源码 → 注意点:IoT、运营端、企业端、物联卡、首页;切企业与切应用 | 找页面源码,改平台或 IoT 页面 |
 | [video-pages.md](references/video-pages.md) | 视频页面与接口、播放器选址、对讲和回放判定 | 改视频页面、播放器、对讲 |
+| [ui-design.md](references/ui-design.md) | 默认 UI 规则:变量、布局、按钮、卡片、表格、表单、弹窗、动效、检查清单 | 做新页面、改样式、用户说「好看一点」 |
 | [ui-components.md](references/ui-components.md) | 表单校验与图表陷阱、IoT 组件、卡片列表、codemirror | 用表单、图表、共享组件 |
 | [project-structure.md](references/project-structure.md) | 两版差异、测试基建、约定陷阱、tree-shaking、MCP 凭证页 | 上手、两版同步、生产环境丢组件 |
 | [product-build-security.md](references/product-build-security.md) | 产品清单、授权一致性、同步保护、浏览器配置安全 | 改发行配置、构建失败 |
