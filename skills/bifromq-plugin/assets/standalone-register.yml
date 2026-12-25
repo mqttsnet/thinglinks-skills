@@ -18,4 +18,4 @@ resourceThrottlerFQN: com.mqttsnet.thinglinks.BifromqResourceThrottlerPluginReso
 # directory. Each top-level key (authProviderConfig, eventCollectorConfig, or the flat
 # setting keys) replaces the packaged section as a whole, and parse errors are ignored
 # silently. The conf/config.yaml inside each ZIP is not an override source.
-# See references/deploy-config.md before adding plugin configuration sections.
+# See references/v3/deploy-config.md before adding plugin configuration sections.

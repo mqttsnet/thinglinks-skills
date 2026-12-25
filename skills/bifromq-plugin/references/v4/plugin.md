@@ -10,7 +10,7 @@
 | `acl` | `AclService` | 规则缓存与判断、刷新队列、密钥主题保护(`SecretTopicGuard`) |
 | `event` | `PlatformEventCollector` | 事件转换、按设备保序发送(`EventPublisher`)、磁盘暂存(`SpillFile`)、连接诊断 |
 | `tenant` | `PlatformSettingProvider`、`PlatformResourceThrottler` | 租户参数与额度 |
-| `metrics` | `TenantMetrics`、`NodeLive`、`NodeHealth` | 按租户和节点的指标、节点问题判断 |
+| `metrics` | `TenantMetrics`、`NodeLive`、`NodeHealth`、`DisconnectReasons` | 按租户和节点的指标、节点问题判断、断开原因 |
 | `platform` | `PlatformClient` | 平台接口调用,超时 5 秒 |
 
 ## 认证
@@ -29,8 +29,8 @@
 ## 事件
 
 - 主题常量在 `event/Topics.java`,名称是和 mqs 的约定。3.x 的 `mqtt.client.unauthorized`、`mqtt.session.start` / `stop` 不再产生;新增命令回执 `mqtt.downlink.receipt.topic`、连接诊断 `mqtt.diagnostic.topic`、运行指标 `mqtt.metrics.topic`。
-- 每条上行单独一条记录,`payload` 是 Base64,不再带 `payloadHex` 和 `aclRule`。分区键是 clientId,同一台设备保序。
-- Kafka 不可用时写到 `data/thinglinks-spill`,最多 2 GB,恢复后补发;心跳、订阅这类次要事件积压时先丢。
+- 每条上行单独一条记录,`payload` 是 Base64,不再带 `payloadHex` 和 `aclRule`。分区键是 clientId,同一台设备保序;例外是 Kafka 不可用期间设备换了节点,恢复后两个节点各自补发会交错,要顺序时按 `eventHlc` 判断。
+- Kafka 不可用时写到 `data/thinglinks-spill`,最多 2 GB,恢复后补发;诊断、心跳、订阅这类次要事件不暂存,会丢弃。
 - 消息可能重复:broker 被强制结束后的重发 `X-Trace-Id` 相同;设备没收到确认、重连后重发的,`X-Trace-Id` 不同而内容相同。
 - 事件对象会被 BifroMQ 复用,入队前取出需要的值或 `clone()`。
 - 不要中断正在读写暂存文件的线程,中断会让文件通道直接关闭。
@@ -42,12 +42,15 @@
 - 每个节点的 `thinglinks.node` 必须不同,否则额度和指标会算错。
 - `PlatformSettingProvider.provide` 里不要调用 `setting.current()`,会再次进入本方法;没有值时返回 `null`。
 
-## 规避 BifroMQ 4.0.1 行为的两处代码
+## 规避 BifroMQ 4.0.1 行为的代码
 
-升级 BifroMQ 后要重新验证还需不需要:
+升级 BifroMQ 后要逐个重新验证还需不需要:
 
-- `QuickExit`:集群里正常停机时,设备断开、事件发完后立即结束进程,减少停机期间的下行丢失。单节点不这样做。
+- `FormerSelf`:启动时先等其他节点清掉本节点上次的登记,再加入集群。
+- `Departure`:停机一开始就移出各服务的默认分组,把主副本交给负担最轻的节点。交接用 `GrpcLeaderTransfer` 反射调用 BifroMQ 的内部接口,失败时只是少了这一步,停机照常。
+- `QuickExit`:设备断开、事件发完后立即结束进程,不走 BifroMQ 自己的停机过程。单节点不这样做。
 - `ResubscribeDelay`:设备不断开就直接重连时,新订阅等 0.3 秒再处理。
+- `PublishCheck`:每 10 秒自检一次发布是否有响应。
 
 ## 构建
 
@@ -58,4 +61,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-24,`bifromq-plugin-pro` 提交 `e764fc4`(BifroMQ 4.0.1-incubating)。
+> 📌 **最后核对**:2026-12-25,`bifromq-plugin-pro` 提交 `aa2cdc1`(BifroMQ 4.0.1-incubating)。

@@ -33,6 +33,7 @@
 | `非法的 TDengine 标识符`,网关数据也没了 | 子设备标识含非法字符,整批进 DLT;换标识(删过的不能复用) |
 | 表不存在 | 超表未建或刚切扩展库引擎:存量产品都要重发版本(见 [device-data.md](device-data.md)) |
 | 高并发偶发丢数据且 mqs 无报错 | 开源版 1.5.0 的 BifroMQ 事件插件遇到 DISTED 多条只报一条,见 [event-collector](../../../bifromq-plugin/references/v3/event-collector.md) |
+| 消费组停住、反复掉线,重启 Kafka 才恢复 | Kafka 4.0.0、4.1.0、4.1.1 的缺陷 KAFKA-19888,升级到 4.0.2、4.1.2 或更高 |
 | 影子部分服务无数据 | `serviceCode` 不在绑定版本(debug `reported service is not present in product model`) |
 | 影子各属性时间对不上 | 影子是逐列最新非空值 |
 | 自定义 handler 不生效 | topic 正则不匹配,或同 topic 被脚本改写 |
