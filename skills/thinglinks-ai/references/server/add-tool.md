@@ -6,7 +6,7 @@
 
 1. **取数只走 `/inner/**`。** 没有合适的就在下游新增,不要将就复用对外接口。oauth 的 `OrgFacade` / `PositionFacade` / `DictFacade` 是回显用的(只有 `findByIds`),不能用来取数。
 2. **返回值显式构造,用白名单。** 不透传实体或 VO。口令与盐、身份证、第三方 openId、应用密钥、统一社会信用代码、凭证表的 hash 与密文、连接串口令一律不得出现。联系方式只在「查本人」类工具原样返回,会读到他人的必须脱敏,裁剪尽量前移到下游 VO。
-3. **能读到他人数据的工具自己判权。** 数据权限拦截器默认对 MCP 不生效,见 [downstream.md](downstream.md)。
+3. **能读到他人数据的工具自己判权。** 数据范围只在下游查询显式开启、且表已登记时才生效(开源版默认不生效),见 [downstream.md](downstream.md)。
 4. **返回条数有上限,截断要显式带出。** 新工具用 `matched`(真实总数)+ `truncated`,并在 `@Schema` 写明含义。现有工具不统一:设备与大屏清单的总数在 `matched`,审计类的 `total` 是真实总数,其余多为返回条数。
 5. **下游不可用、无权限、没有数据三种结果必须能区分。** 超时不得回退成空列表:用 `R.TIMEOUT_CODE` 判断后抛 `ToolErrors.downstreamUnavailable(...)`;直接 `BizException.wrap("…不可用")` 会被归成业务异常。
 6. **可选入参每一层都要真的可选。** HTTP Interface 的 `@RequestParam` 默认必填,要写 `required = false`。
@@ -21,16 +21,17 @@
 - 出错文案要带下一步:「单次最多 20 台,当前 25 台,请分批对比」,不要只写「查询失败」。作用域拒绝固定说三件事:控制台上的名字加码、是凭证配置不是账号权限、去个人中心勾上后重连。
 - 注解统一用 `McpToolAdapter.READ_ONLY_QUERY`;查本人的工具不留任何身份入参。
 
-已知漂移(两版相同,代码未改,运行时手册已按实际写):
+已知漂移(运行时手册已按实际写):
 
 | 位置 | 写的 | 实际 |
 | --- | --- | --- |
-| 索引开头「truncated 时数量用 total」 | 通用 | `list_devices`、`list_view_projects` 的总数在 `matched` |
 | 索引 `who_has_permission` | 管理员 = 通配 `*` | 按企业当前有效授权判断;`permissionExists=false` 也可能是资源停用或应用到期 |
-| `get_alarm_records` 描述 | 拿 `alarmIdentification` 查规则条件 | 那是告警规则的标识,条件工具收的是联动规则标识 |
-| `handledStatus`、`positionStatus`、组织 `type` 入参说明 | 从返回里取编码 | VO 只回了 `*Desc` |
-| `get_device_command_history` | `respondedTime` 为空 = 没回应 | 插入时就填了;与 `issuedTime` 相同才是没回 |
-| `get_rule_trigger_stats` | 会统计「条件没命中」 | 没命中不写日志,统计不到 |
+| `EmployeesResultVO`、`OperationAuditResultVO` 等类注释 | MCP 查不到数据范围配置,不拼条件 | 商业版 1.0.9 按表决定页面,会过滤,见 [downstream.md](downstream.md) |
+| `get_data_bridge_traces` 的状态码 02 | 部分成功 | 商业版 1.0.9 是「已丢弃」,另有 04「重试中」 |
+| 索引与审计工具描述 | 审计不受数据范围限制 | 商业版 1.0.9 会按数据范围过滤 |
+| 开源版 1.5.0:总数字段、`alarmIdentification`、`*Desc` 编码、`respondedTime`、「条件没命中」 | 旧口径 | 商业版 1.0.9 已改正,同步时一起带过去 |
+
+ID 字段:商业版由 `ToolIdentifiers` 统一输出成字符串,`ToolOutputSchema` 同步声明;入参里的 ID 也写成 `string`。
 
 ## outputSchema
 

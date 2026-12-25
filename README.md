@@ -7,7 +7,7 @@
 Structured, on-demand knowledge packs that turn any AI agent (Claude Code · Codex · Cursor) into a ThingLinks expert.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![Skills](https://img.shields.io/badge/skills-7-brightgreen.svg)](#-skills)
+[![Skills](https://img.shields.io/badge/skills-6-brightgreen.svg)](#-skills)
 [![Powered by skills.sh](https://img.shields.io/badge/powered%20by-skills.sh-7c3aed.svg)](https://skills.sh/)
 [![ThingLinks](https://img.shields.io/badge/platform-ThingLinks-0960bd.svg)](https://github.com/mqttsnet/thinglinks)
 
@@ -27,13 +27,12 @@ This repository collects the official skills for the **[ThingLinks](https://gith
 
 | Skill | Repository | What it helps you do |
 | --- | --- | --- |
-| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | cloud platform — **system** / **IoT** / **video** | **3 domains.** *IoT:* rule scripts, protocol envelope, TopicHandler, downlink, thing-model, TDengine + shadow, ACL, WS broadcast. *System:* WebFlux gateway, Sa-Token, internal APIs, gateway default-deny for unregistered APIs, service-to-service RPC (Spring HTTP Interface; the Commercial edition also signs internal calls), DATASOURCE_COLUMN multi-tenant and data scope, session-version invalidation, product manifest, Nacos/Seata deployment, XXL-Job scheduling. *IoT* also covers scene-linkage rule triggering. *Video:* GB28181 + cascade, ONVIF, RTSP, JT/T 1078 (ZLMediaKit), per-node hook credentials, device liveness. |
+| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | cloud platform — **system** / **IoT** / **video** | **3 domains.** *IoT:* rule scripts, protocol envelope, TopicHandler, downlink, thing-model, TDengine + shadow, ACL, WS broadcast, BifroMQ 4.0.1 plugins (auth, ACL, quotas, deployment, clustering). *System:* WebFlux gateway, Sa-Token, internal APIs, gateway default-deny for unregistered APIs, service-to-service RPC (Spring HTTP Interface; the Commercial edition also signs internal calls), DATASOURCE_COLUMN multi-tenant and data scope, session-version invalidation, product manifest, Nacos/Seata deployment, XXL-Job scheduling. *IoT* also covers scene-linkage rule triggering. *Video:* GB28181 + cascade, ONVIF, RTSP, JT/T 1078 (ZLMediaKit), per-node hook credentials, device liveness. |
 | [`thinglinks-edge`](./skills/thinglinks-edge/) | Edge Manager + Node-RED | Device onboarding across 19 built-in protocol templates, trial reads, point configuration, Cloud model mapping, point alarms and anomaly detection, automatic diagnosis, the read-only Edge MCP, data/status/command diagnosis, instance maintenance, upgrade and backup recovery. |
 | [`thinglinks-util`](./skills/thinglinks-util/) | framework foundation — protocol / script / cache / messaging / core | Protocol **codec**, Groovy execution and safety boundaries, typed **cache-aside and locks**, Kafka/RocketMQ, databridge SPI, sensitive-field encryption, IDs/Jackson/topic/HLC utilities, the **service-call foundation** (HTTP Interface wiring, connection pool, header propagation), **extend-database engines** (TDengine / ClickHouse / IoTDB), and build/release rules. |
 | [`thinglinks-web`](./skills/thinglinks-web/) | frontend console — Vue3 + Vben | IoT and video pages, defHttp APIs, routing/permission and gateway API registration, shared components, rule-script debug, scene linkage and notifications, product manifest/build gates, browser configuration security, i18n and conventions. |
-| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ broker plugins — `bifromq-plugin-pro` / monorepo `bifromq-plugin/` | Auth/ACL, Kafka event contracts, setting/throttler realities, runtime config and logging safety, compatibility versions, packaging, and deployment. |
-| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | workspace layout — Open Source monorepo ↔ Commercial repos | **Repo & path locator.** Repo-to-repo mapping (cloud / web / web-visualize / job / bifromq-plugin / util), what Open Source 1.5.0 converged and what still differs, governance-file placement, independent **version lines** + `bump-version.sh`, `changelogs/` per-release layout, Nacos template **placeholder rules**, local values that must never be committed, commit style, **security baseline** (hard-requirements checklist). |
-| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI service — MCP orchestration & runtime guardrails | **Using and building the MCP server.** Which tool answers which question, how to chain them, what each returned field actually means, what must never be claimed (read-only, server-injected identity, org-level data scope that is off unless configured, credential scopes), scenario workflows (device offline, data stalled, threshold audit, anomaly cross-check, fault triage), plus server-side rules for adding tools. |
+| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | workspace layout — Open Source monorepo ↔ Commercial repos | **Repo & path locator.** Repo-to-repo mapping (cloud / web / web-visualize / job / bifromq-plugin / util), where the two editions differ, governance-file placement, independent **version lines** + `bump-version.sh`, `changelogs/` per-release layout, Nacos template **placeholder rules**, local values that must never be committed, commit style, **security baseline** (hard-requirements checklist). |
+| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI service — MCP orchestration & runtime guardrails | **Using and building the MCP server.** Which tool answers which question, how to chain them, what each returned field actually means, what must never be claimed (read-only, server-injected identity, how far data scope narrows results in each edition, credential scopes), scenario workflows (device offline, data stalled, threshold audit, anomaly cross-check, fault triage), plus server-side rules for adding tools. |
 
 ## 🚀 Install
 
@@ -81,11 +80,10 @@ Repo = namespace; **skill names map 1:1 to the platform's repositories** (no `-d
 
 | Skill | Repository |
 | --- | --- |
-| `thinglinks-cloud` | cloud business platform — `broker` / `mqs` / `rule` / `link` / `public` / `ai`, plus the XXL-Job scheduler that lives in its own repo |
+| `thinglinks-cloud` | cloud business platform — `broker` / `mqs` / `rule` / `link` / `public` / `ai`, the BifroMQ plugins in `bifromq-plugin/`, plus the XXL-Job scheduler that lives in its own repo |
 | `thinglinks-edge` | independent Edge product — device onboarding, Node-RED instances, Cloud integration and maintenance |
 | `thinglinks-util` | framework foundation — protocol / script / cache / messaging / core |
 | `thinglinks-web` | frontend console — Vue3 |
-| `bifromq-plugin` | BifroMQ broker plugins — `bifromq-plugin-pro` |
 | `thinglinks-ai` | AI service — MCP orchestration, answering boundaries, and the MCP server itself |
 | `thinglinks-workspace` | not one repo — the map across both product lines |
 

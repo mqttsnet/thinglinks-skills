@@ -4,6 +4,23 @@ Notable changes to the ThingLinks skills. Format loosely follows [Keep a Changel
 
 ## [Unreleased]
 
+### Removed
+- The `bifromq-plugin` skill. The plugins now live in the `bifromq-plugin/` directory next to the backend, so their pages moved into `thinglinks-cloud`. Material for BifroMQ 3.3.5 is gone: Open Source 1.4.x and code before the 1.5.0 release still use it, see the README in that version's repository. **If you installed `bifromq-plugin` earlier, uninstall it yourself**; updating does not remove it and the old content would keep triggering: `npx -y skills remove bifromq-plugin -g -y`.
+
+### Added
+- `thinglinks-cloud`: `references/bifromq/plugin.md` and `references/bifromq/deploy.md` for the plugins on BifroMQ 4.0.1 — a platform plugin plus a guard plugin, authentication verdicts and reject reasons, the three ACL modes, per-message uplink records and command receipts, cluster-wide tenant quotas, the Nginx entry, deployment requirements, upgrading from 3.x, and node status messages.
+- `thinglinks-cloud`: the Commercial side of BifroMQ 4.x — `DeviceDownlinkSender` and command receipts, duplicate-uplink filtering, the shared token and reject reasons, `MqttAclMatcher`, and disconnecting devices one by one.
+- `thinglinks-cloud`: `references/iot/mqtt-monitor.md` — tenant MQTT quotas, broker metrics, node and consumer-lag alerts, and where message counts come from (Commercial 1.0.9). `references/system/auth.md` gains a data-scope section: how the visible range is decided, and what a new table or endpoint must register.
+- `thinglinks-cloud`: five backend rules in `references/coding-rules.md` for Commercial — unique indexes on logically deleted tables, data-scope registration, `InnerFailures`, encrypted fields, and what generated code still needs.
+- `thinglinks-cloud`: the features added to Commercial 1.0.9 on 2026-12-25 — device access over HTTP and downlink scripts (`iot/device-access.md`, `iot/rule-script.md`), WebHook alarm channels, SIM card sync and suspend/resume, API keys for the management API, five more northbound methods, cameras linked to IoT devices, and `system/view.md` for dashboards that read platform data and can be shared without signing in. `thinglinks-web` and `thinglinks-ai` follow.
+
+### Changed
+- `thinglinks-cloud`, `thinglinks-util`, `thinglinks-web`: every page rechecked against the current Commercial 1.0.9 code. The two editions have diverged, so pages now say which edition a statement applies to; defects already fixed in Commercial are listed for Open Source 1.5.0 only. Largest changes: data scope, sign-in rules, OTA execution, scene-linkage conditions and timers, data-bridge retries, command status and receipts, uplink rejection reasons, version publishing, Kafka retries, and video.
+- `thinglinks-ai`: follows the current MCP tools — alarms carry the rule and device, rule statistics count failures, command history shows whether the device replied, IDs are strings, and Commercial narrows results to the employee's data scope.
+- `thinglinks-workspace`: lists the areas where Commercial 1.0.9 is ahead of Open Source 1.5.0, the new location of the BifroMQ plugins, and `scripts/bump-version.sh`, which changes the backend and plugin versions together.
+- `thinglinks-cloud`, `thinglinks-web`, `thinglinks-workspace`: Commercial 1.0.9 configuration brought up to date — internal signing derives its key from the platform encryption key and has no settings of its own, the platform-operator enterprise is fixed instead of configured, `THINGLINKS_BROKER_TOKEN` is the only new setting, and each database has a single upgrade script (`default.sql`, `tenant.sql`). Settings that Open Source 1.5.0 still uses are kept and labelled.
+- `thinglinks-workspace` / `thinglinks-util`: the two editions run different BifroMQ versions; the Commercial plugins no longer depend on util.
+
 ## [0.2.3] — 2026-12-25
 
 ### Added

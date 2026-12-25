@@ -3,7 +3,7 @@
 > 官网:[服务间调用](https://thinglinks.mqttsnet.com/develop/backend/service-call.md)、[代码结构](https://thinglinks.mqttsnet.com/develop/architecture/project-structure.md)、[请求链路](https://thinglinks.mqttsnet.com/develop/architecture/request-flow.md)。本篇只写官网没有的代码细节。
 
 **先判版本**:开源版 1.5.0 与商业版 1.0.9 是 HTTP Interface;**开源版 1.4.x 及以前是 OpenFeign**(看 `.thinglinks-product.env` 的 `THINGLINKS_COMPONENT_VERSION`,或 grep `@HttpExchange` / `@FeignClient`)。
-两版在这层的实质差异只有服务间签名(商业版有;grep `InternalAuthRequestInterceptor` 确认)。
+两版在这层的实质差异:服务间签名(商业版有;grep `InternalAuthRequestInterceptor` 确认)和灰度选实例(见 `gateway.md`)。
 
 ## boot / cloud 双实现
 
@@ -19,17 +19,19 @@ cloud 实现注入 `*Api` 要 `@Autowired @Lazy`,否则 `thinglinks-gateway-serv
 - `common.yml` 的熔断包装所有 group,缺 fallback 到**调用时**才抛 `NoFallbackAvailableException`。`@HttpServiceFallback` 一个接口一条。
 - fallback 必须 `return R.timeout()`:上游靠 `R.TIMEOUT_CODE` 区分「下游不可用」和「没有数据」。
   重试只看异常、null 或 `code == R.TIMEOUT_CODE`;`getIsSuccess()` 对业务失败也是 false(现成写法:video-server `TenantListLoader`)。
+- 所有 group 默认读超时 15 秒(`spring.http.clients.read-timeout`)。慢接口单独放宽,别改全局,写法见商业版 `BaseServerHttpServiceConfiguration`(文件上传 10 分钟)。
 
 ## header 透传
 
 util `thinglinks-cloud-starter` 的 `HttpServiceAutoConfiguration` 给所有 group 挂 `HttpServiceHeaderInterceptor`:优先取当前 Servlet 请求头,异步线程回退到 `ContextUtil.getLocalMap()`;过滤空值、单值写入,名单见 `CONTEXT_HEADER_NAMES`(外加 Seata XID)。
 
+- 请求线程里先 `ContextUtil.setTenantId(x)` 再调下游,**下游连的是 x 的库,`TenantId` 却还是请求头里的**(只有两个库名头跟着换)。下游要用租户 ID 时做成接口参数。
 - `Authorization` 也透传,MCP 链路上它就是 `Bearer tl_mcp_…` 凭证,下游别打进日志。
 - `x-feign: true` 是遗留头名,不代表还在用 Feign,也没有代码凭它信任请求。
 
 ## 服务间签名(商业版,客户端一侧)
 
-- `InternalAuthAutoConfiguration`(仅 Servlet 且 `thinglinks.webmvc.header=true`)把 `InternalAuthRequestInterceptor` 挂到命中 `signed-services` 的 group 上。
+- `InternalAuthAutoConfiguration`(仅 Servlet 且 `thinglinks.webmvc.header=true`)把 `InternalAuthRequestInterceptor` 挂到平台服务的 group 上。
   **group 名决定签不签**:新平台服务不按 `thinglinks-*-server` / `-executor` 命名会被下游 403;外部系统反过来不要取这种名字,否则签名发给外部。`bifromq-api`、`thinglinks-job-admin` 不签。
 - 手写 `RestTemplate` / `RestClient` 不会自动带签名:改成 HTTP Interface,或像 `PluginInfoServiceImpl`、网关 `OpenApi3Controller` 那样注入 `ObjectProvider<InternalAuthRequestInterceptor>`。
 - **下游 403 会被熔断包成 `R.timeout()` 或异常**:「下游一直不可用」时先查下游日志 `[internal-auth] 拒绝未经网关签名的请求`。服务端与密钥见 `../security/internal-api-governance.md`。
@@ -39,4 +41,4 @@ util `thinglinks-cloud-starter` 的 `HttpServiceAutoConfiguration` 给所有 gro
 `@FeignClient(name = "${thinglinks.feign.tenant-server:thinglinks-broker-server}", path = "/inner/…", fallback = XxxApiFallback.class)` + `@PostMapping`;
 服务名可用占位符覆盖,fallback 在 `api.hystrix` 包,不需要注册配置类。旧版代码:`git -C <monorepo> show main:thinglinks-cloud/<path>`。
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版,Feign 写法取自开源版 `main` 1.4.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0),Feign 写法取自开源版 `main` 1.4.0;官网比对 2026-12-22。

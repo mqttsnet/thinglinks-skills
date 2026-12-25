@@ -8,10 +8,10 @@
 
 - 库内 `last_status_event_hlc` 严格小于 `eventHlc` 才覆盖;返回 `false` 是迟到事件被丢弃(`[设备存活] CAS 拒绝`),不是故障。
 - 时钟 `VideoStatusEventClock`(HLC),每次状态变更取新时钟;超时判定与真实心跳按时钟竞争,调用方不要再叠加「原状态」「心跳够不够旧」条件。
-- 返回 `true` 才做副作用。方法内已做:刷设备缓存(失败只告警);置离线时名下通道一并离线。
+- 返回 `true` 才做副作用,但心跳续期也返回 `true`,不等于上下线。商业版只在状态真正改变时发一次 `DeviceLivenessChangedEvent`,上下线联动听它。方法内已做:刷设备缓存(失败只告警);置离线时名下通道一并离线。
 - 置在线不联动国标通道(由 Catalog 决定);JT/T 1078 例外,通道跟着在线。
 - `lastKeepaliveTime` 只有心跳传值。
-- 写入方:`RegisterRequestProcessor`、`KeepaliveNotifyMessageHandler`、`DeviceStatusResponseMessageHandler`(国标);JT1078 三个 handler、ONVIF / RTSP 路径见 [media-access.md](media-access.md);超时 `DeviceKeepaliveTimeoutServiceImpl`。
+- 写入方:`RegisterRequestProcessor`、`KeepaliveNotifyMessageHandler`、`DeviceStatusResponseMessageHandler`(国标);JT1078 的 handler、ONVIF / RTSP 路径见 [media-access.md](media-access.md);超时 `DeviceKeepaliveTimeoutServiceImpl`;强制下线 `forceOffline`。
 
 **保活超时**(XXL `deviceKeepaliveTimeoutCheckJobHandler`):候选是库里 `online_status = true` 的设备,`isActiveStream` 整类跳过。`当前时间 − last_keepalive_time`(空退 `register_time`)`> keepaliveInterval × keepaliveTimeoutCount`(缺省 60 秒 × 3)。两字段都空算超时;时间解析失败保持在线并告警。
 
@@ -32,10 +32,11 @@
 | 层 | 事件 |
 | --- | --- |
 | entity(协议层通知业务只用这层) | `DeviceInfoOnline` / `Offline` / `UpdatedEvent`、`ChannelInfo*`、`DeviceKeepaliveEvent`、`MediaServer*`、`DeviceAlarmEvent`、`AudioBroadcastEvent` |
-| biz(listener 不得依赖协议 bean;执行器也会加载) | `Media{Arrival,Departure,Publish,NotFound,RecordMp4,RtpServerTimeout}Event`、`HookZlmServer*`、`MediaServerRegistered` / `CapabilityDetected`、`VideoDeviceDeletedEvent` |
+| biz(listener 不得依赖协议 bean;执行器也会加载) | `Media{Arrival,Departure,Publish,NotFound,RecordMp4,RtpServerTimeout}Event`、`HookZlmServer*`、`VideoDeviceDeletedEvent`;商业版另有 `DeviceLivenessChangedEvent`、`VideoPlatformChangedEvent` |
 | biz-protocol | 国标 18 类(见 [gb28181.md](gb28181.md))、`Jt1078DeviceOnline` / `Offline` / `StreamReadyEvent` |
 
-- **缺口**:`DeviceInfoOnline` / `Offline` 只由 `SipEventPublisher` 和超时服务发。ONVIF / RTSP 翻转只发 Redis 频道 `video:device:liveness:changed`(`DEVICE_LIVENESS_CHANGED`,无订阅方);JT1078 上下线事件无监听器。所以这两类上下线不实时推前端(库和缓存正确,刷新可见)。要接就订阅频道 / 加 listener 桥接成 `DeviceInfoOnline/OfflineEvent`。
+- `DeviceInfoOnline` / `Offline` 只由 `SipEventPublisher` 和超时服务发,不覆盖其他协议。商业版改由 `DeviceLivenessChangedEvent` 推前端和发通知,所有协议都有;同时发到 Redis 频道 `video:device:liveness:changed` 供其他服务订阅。
+- 开源版 1.5.0 的缺口:ONVIF / RTSP / JT1078 上下线不实时推前端(库和缓存正确,刷新可见)。
 - **删除设备**:`VideoDeviceDeletedEvent` → `DeviceGroupDeviceDeletedListener` 同步同事务解绑分组,由深到浅删 Catalog 建出的分组(`sourceDeviceIdentification`);有其他设备或子分组的保留(`[设备删除] 分组仍有内容，保留`)。清理失败回滚删除;跨 `@DS` 清理要改 `AFTER_COMMIT`。
 
 ## 前端推送(Spring WebSocket)
@@ -52,12 +53,12 @@
 
 ## 告警与通知
 
-- 落库:`AlarmNotifyMessageHandler`、`OnvifAlarmService` → `VideoDeviceAlarmService.saveAlarm` → `video_device_alarm`。JT1078 不产生告警。
-- **告警推送与通知**:商业版 1.0.9 在 `VideoDeviceAlarmServiceImpl` 保存告警后发布 `DeviceAlarmEvent`;开源版 1.5.0 没有发布方,告警只能在列表里看到(官网视频监控页写了实时弹出和发通知)。
-- **画面断开、设备上下线通知**:商业版 1.0.9 支持;开源版 1.5.0 没有触发点(见 [stream-resources.md](stream-resources.md))。
-- 处理状态机:`handle_status` 0 待处理 →`confirm`→ 1 →`resolve`→ 2;`ignore` / `batchIgnore`(0 / 1)→ 3。不满足时静默不变、接口仍成功(待处理直接「解决」无效)。通用 `/deviceAlarm/handle` 直接写传入值,参数说明(1 已处理 / 2 已忽略)与表注释不一致,优先用专用接口。
-- 订阅 `/notifySubscription`(`variables?eventType=`):`videoDefaultExecutor` 异步匹配,`priority_filter` 过滤级别 → `MsgFacade.sendByTemplate`;渠道凭据在 `channel_config`,`${sys.domain}` 取 Nacos `notify.domain`。
+- 落库:`AlarmNotifyMessageHandler`、`OnvifAlarmService` → `VideoDeviceAlarmService.saveAlarm` → `video_device_alarm`。JT1078 不产生告警。商业版国标告警把 `DeviceID` 与设备不同的记为通道,`AlarmType` 也从 `Info` 里取。
+- **触发点**(`eventType`):`ALARM`、`DEVICE_ONLINE` / `DEVICE_OFFLINE`、`STREAM_CLOSE`。商业版都有,其中 `STREAM_CLOSE` 只有国标实时点播会发(见 [stream-resources.md](stream-resources.md))。开源版 1.5.0 都没有触发点,告警也不弹窗,只能在列表里看到(官网写了实时弹出和发通知)。
+- 处理状态机:`handle_status` 0 待处理 →`confirm`→ 1 →`resolve`→ 2;`ignore` / `batchIgnore`(0 / 1)→ 3。状态不满足时商业版直接报错(`batchIgnore` 跳过并返回实际条数),开源版静默不变、接口仍成功。商业版已去掉 `/deviceAlarm/list` 和 `/handle`;开源版的 `/handle` 直接写传入值,优先用专用接口。
+- 告警查询、统计和处理按数据范围过滤(商业版);`startDataScope` 只对下一条查询生效,每个统计项前都要开。
+- 订阅 `/notifySubscription`(`variables?eventType=`):`VideoNotifyDispatcher` 在 `videoDefaultExecutor` 异步匹配,`priority_filter` 过滤级别;`${sys.domain}` 取 Nacos `notify.domain`。商业版按渠道发:`NOTICE` 站内信直接 `MsgFacade.publish`(接收人按范围:创建人 / 部门 / 指定员工),机器人和 `SMS` 走 `sendByTemplate`,短信必须填模板编码和手机号。开源版一律 `sendByTemplate`。
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20,官网比对 2026-12-22;当日复核两版开发分支的告警事件与流关闭事件发布点。
+> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
