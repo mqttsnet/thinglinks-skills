@@ -2,7 +2,7 @@
 
 > 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)、[Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md)、[消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)。本篇只写官网没有的代码细节。
 
-适用于 BifroMQ 4.0.1:商业版 1.0.9 起,开源版从 1.5.0 正式版起。更早的版本(看 `bifromq-plugin/.thinglinks-product.env` 的 `THINGLINKS_BIFROMQ_VERSION` 是不是 3.3.5)是另一套插件,**本篇不适用**,看对应版本仓内的 README。
+适用于 BifroMQ 4.0.1:商业版 1.0.9 起,开源版从 1.5.0 正式版起。更早的版本(在 `bifromq-plugin/` 的 pom 里查 `bifromq.version`:4.x 写在根 pom,3.3.5 写在四个插件各自的 pom)是另一套插件,**本篇不适用**,看对应版本仓内的 README。
 
 > 代码在 `bifromq-plugin/`(商业版在 cloud 仓内,开源版和 `thinglinks-cloud/` 并列),下面的路径都从这个目录算起。完整资料在仓内,改代码前先读:`bifromq-platform-plugin/README.md`(部署、集群、代码结构)和 `docs/BifroMQ插件与平台接口约定.md`(HTTP 接口、Kafka 消息、指标)。本篇只列关键约束和容易改错的地方。
 
@@ -61,10 +61,11 @@
 ## 构建
 
 - 只打插件:在仓库根目录 `mvn -f bifromq-plugin/pom.xml clean package`,一次打出两个 ZIP;商业版直接构建 cloud 也会带上插件。没有生成 `META-INF/extensions.idx` 时构建失败。有 JUnit 用例。
-- 发版号要和 cloud 一致,用仓库根目录的 `scripts/bump-version.sh` 改;插件自己的 `scripts/product-config.sh` 改 BifroMQ 版本,`set-bifromq-version` 只接受 4.x。
-- 不依赖 `thinglinks-util`:清单里的 `THINGLINKS_UTIL_VERSION` 只供多仓统一升级时核对。`MqttAclMatcher` 的判断逻辑因此在 util 和插件各有一份。
+- 商业版的插件没有自己的产品清单和脚本。发版号和 cloud 相同,用仓库根目录的 `scripts/bump-version.sh` 改,根目录的 `check` 会核对;BifroMQ 版本直接改 `bifromq-plugin/pom.xml` 的 `bifromq.version`,必须和部署的 BifroMQ 一致。
+- 商业版两个 ZIP 的根目录都带 `LICENSE` 和 `NOTICE`,取自仓库根目录,不要在插件目录里另放一份。
+- 不依赖 `thinglinks-util`,`MqttAclMatcher` 的判断逻辑因此在 util 和插件各有一份。
 - 日志用插件自己的 `logback.xml`,写到日志目录的 `thinglinks/plugin.log`;BifroMQ 自身用 log4j2(`deploy/log4j2.xml`)。
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 cloud 仓提交 `e791790da` 的 `bifromq-plugin/`(BifroMQ 4.0.1-incubating)。
+> 📌 **最后核对**:2026-12-25,商业版 cloud 仓提交 `e791790da` 的 `bifromq-plugin/`(BifroMQ 4.0.1-incubating);「构建」一节对照 `550b39fd4`。
