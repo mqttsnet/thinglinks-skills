@@ -19,7 +19,7 @@
 ## 租户建表脚本
 
 - 新租户:`thinglinks-tenant-datasource-init/src/main/resources/schema/<方言>/thinglinks_base.sql`。随版本维护的是 **mysql 与 dm**;`oracle` / `sqlserver` 缺 OTA、发布记录、视频等表。
-- 已有环境升级脚本两版位置不同:商业版 `docs/db/mysql/<版本>/{default,tenant}-{schema,data}.sql`,开源版 `docs/db/mysql/{default,tenant}/{baseline,migration}/`。
+- 已有环境升级脚本两版位置不同:商业版 `docs/db/mysql/<版本>/` 只有 `default.sql` 和 `tenant.sql`,开源版 `docs/db/mysql/{default,tenant}/{baseline,migration}/`。
 
 ## 数据权限的盲区
 

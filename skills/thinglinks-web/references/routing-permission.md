@@ -45,7 +45,7 @@
 ## 网关:官网之外的规则
 
 - 同一请求同时命中多条登记模式(如 `/x/{id}` 与 `/x/**`)时,**每条都要满足**。
-- **敏感路由**不吃 `anyone` / `unregisteredApis`,关掉 `authEnabled` 也仍要登记,而且只认登记的 HTTP 方法、固定路径或数值 id:`/groovyScript/**`、`/transform/debug`、`/extendInterfaceLog/**`、`/extendInterfaceLogging/**`、`/defTenant/updateStatus|initData`、`/baseEmployee/bindTenantAdmin|bindUser|toExamineTenantAndBindUser`、`/cardSimOpen/**`、`/defUser/onlineUsers/**`。
+- **敏感路由**不吃 `anyone`(开源版还有 `unregisteredApis`),关掉 `authEnabled` 也仍要登记,而且只认登记的 HTTP 方法、固定路径或数值 id:`/groovyScript/**`、`/transform/debug`、`/extendInterfaceLog/**`、`/extendInterfaceLogging/**`、`/defTenant/updateStatus|initData`、`/baseEmployee/bindTenantAdmin|bindUser|toExamineTenantAndBindUser`、`/cardSimOpen/**`、`/defUser/onlineUsers/**`。
 - 个人中心 MCP 凭证接口在 `thinglinks.ignore.anyone` 里按「方法 + 路径」逐条列出,见 [project-structure.md](project-structure.md)。
 - 实现:`AuthenticationSaInterceptor` + `ResourceApiLocalCache`;旧开关 `notConfigUriAllow` 已删除。细节见 [gateway.md](../../thinglinks-cloud/references/system/gateway.md)。
 

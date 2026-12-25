@@ -43,7 +43,7 @@
 
 - 一律经网关带登录 token(`/link`、`/mqs`、`/rule`、`/broker`、`/tds`、WS `/wsBroker`;响应 `R<T>`)。
 - 商业版服务端口只认网关 / 内部签名(`X-Thinglinks-Internal-Auth`,`/actuator/**` 除外),直连 curl / Swagger 一律 403,`/inner/**` 也是。内部接口经它的业务入口或单测验证。
-- 服务间 403:核对 `THINGLINKS_INTERNAL_AUTH_SECRET`、时钟偏差(`max-clock-skew` 5m)、`signed-services`;日志前缀 `[internal-auth]`。见 [internal-api-governance.md](../security/internal-api-governance.md)。
+- 服务间 403:核对两端 AES 密钥是否相同、时钟偏差(5 分钟内)、服务名是否符合 `thinglinks-*-server/-executor`;日志前缀 `[internal-auth]`。见 [internal-api-governance.md](../security/internal-api-governance.md)。
 
 ## 下发与造数端点
 

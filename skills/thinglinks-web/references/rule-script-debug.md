@@ -19,10 +19,10 @@
 
 ## 权限
 
-前端权限码 `rule:groovy:ruleGroovyScript:{add,edit,copy,mockDebug}`(复制保存 `add` 或 `copy` 均可)。后端 `OperationsAccess`(两版一致)在网关之外再校验:
+前端权限码 `rule:groovy:ruleGroovyScript:{add,edit,copy,mockDebug}`(复制保存 `add` 或 `copy` 均可)。后端 `OperationsAccess` 在网关之外再校验:
 
-- 保存 / 修改 / 复制:`requireScriptPublisher`,发布名单 `script-publisher-tenant-ids`;
-- 在线调试与 `runDirectCompile`:`requireScriptDebug`,部署开关(默认关)+ 可信名单 `thinglinks.operations.trusted-tenant-ids` / `THINGLINKS_OPERATIONS_TENANT_IDS`(默认 `1`;发布名单默认沿用它);
+- 保存 / 修改 / 复制:操作者要属于平台方企业;
+- 在线调试与 `runDirectCompile`:再加部署开关(默认关)。平台方企业怎么定、两版差异见 cloud 的 [auth.md](../../thinglinks-cloud/references/system/auth.md);
 - 员工必须**精确持有**权限码,不走前端通配;会话版本(`UserSessionVersion`)要最新。按钮能显示不代表能用;403 原因看响应体。
 - `/groovyScript/**`、`/transform/debug` 是网关敏感路由,见 [routing-permission.md](routing-permission.md)。
 

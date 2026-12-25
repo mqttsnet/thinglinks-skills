@@ -53,8 +53,8 @@
 | `RULE_TRIGGER` | rule `triggerRulePolicy`;需顶层 `triggerRuleIdentification` 或 `triggerRuleId`;失败不重投 |
 
 - **HTTP 入站验签**:数据源必须在 `credential_json` 配 `secretKey`,平台据此校验 `X-Signature = hex(HMAC_SHA256(X-Timestamp + body))`,±5 分钟。
-- 启停经 Redis 频道 `bridge:subscription:changed` 广播,每个 rule 节点各起一份;MQTT 源默认 clientId = 固定前缀 + sourceCode,多副本会互踢。
-- 重启只恢复 `thinglinks.bridge.bootstrap.tenant-ids`(默认 `1`)里的租户。
+- 启停经 Redis 频道 `bridge:subscription:changed` 广播。开源版 1.5.0 每个 rule 节点各起一份,MQTT 源默认 clientId = 固定前缀 + sourceCode,多副本会互踢;商业版见下一条。
+- 重启后的恢复:商业版 1.0.9 由 `SubscriptionSourceLifecycleManager` 定时对账,逐个企业恢复,并用租约(`SubscriptionLease`)保证同一订阅源只由一个实例订阅;开源版 1.5.0 只恢复 `thinglinks.bridge.bootstrap.tenant-ids`(默认 `1`)里的企业。
 
 ## 轨迹与清理
 

@@ -58,7 +58,7 @@
 - 新表带全公共字段,包括 `created_org_id`;先确定建在默认库还是租户库。
 - **改表结构要同时改两处**,漏一处就会有一批租户报未知列:
   - 新租户建表脚本:`thinglinks-tenant-datasource-init` 的 `schema/mysql/thinglinks_base.sql`,达梦同步改 `schema/dm/`。
-  - 升级脚本:商业版 `docs/db/mysql/<版本>/{default,tenant}-{schema,data}.sql`;开源版 `docs/db/mysql/{default,tenant}/migration/`,并追加到同级 `baseline/`。
+  - 升级脚本:商业版 `docs/db/mysql/<版本>/` 的 `default.sql`(默认库)或 `tenant.sql`(租户库),不另建文件;旧数据也在脚本里修复,代码不兼容旧格式;开源版 `docs/db/mysql/{default,tenant}/migration/`,并追加到同级 `baseline/`。
 - 升级脚本要能重复执行。同一版本里每个库尽量只有一份,不按功能拆;已发布版本的脚本不再改,用新脚本更正。
 - 菜单、按钮、接口登记、字典、消息模板也写进升级脚本。只在开发环境手工录入的,换个环境就没有。
 

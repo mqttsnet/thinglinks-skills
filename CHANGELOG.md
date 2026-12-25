@@ -9,6 +9,7 @@ Notable changes to the ThingLinks skills. Format loosely follows [Keep a Changel
 - `thinglinks-cloud`: the Commercial side of BifroMQ 4.x — `DeviceDownlinkSender` and command receipts, duplicate-uplink filtering, the shared token and reject reasons, `MqttAclMatcher`, and disconnecting devices one by one.
 
 ### Changed
+- `thinglinks-cloud`, `thinglinks-web`, `thinglinks-workspace`: Commercial 1.0.9 configuration brought up to date — internal signing derives its key from the platform encryption key and has no settings of its own, the platform-operator enterprise is fixed instead of configured, `THINGLINKS_BROKER_TOKEN` is the only new setting, and each database has a single upgrade script (`default.sql`, `tenant.sql`). Settings that Open Source 1.5.0 still uses are kept and labelled.
 - `bifromq-plugin`: the entry page splits by version first. The 3.3.5 pages moved to `references/v3/` and now apply to the Open Source edition only.
 - `thinglinks-workspace` / `thinglinks-util`: the two editions run different BifroMQ versions; the Commercial plugins no longer depend on util.
 

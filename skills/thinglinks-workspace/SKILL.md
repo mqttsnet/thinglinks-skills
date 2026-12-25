@@ -97,7 +97,7 @@ git fetch origin && git merge-base --is-ancestor <分支或提交> origin/<开�
 ## 5. 配置与凭证
 
 - Nacos 模板在 cloud 的 `docs/config/nacos/DEFAULT_GROUP/`,**一律用中性占位符**:主机 `127.0.0.1`,口令 `your-mysql-password` 这类写法。真实 IP、真实口令及其变体都不入库。
-- 不要为了先跑起来把示例密钥换成固定串提交:`THINGLINKS_INTERNAL_AUTH_SECRET`(商业版)缺失、短于 32 字符或仍是占位值时服务拒绝启动;`XXL_JOB_ACCESS_TOKEN` 为空时执行器拒绝启动,且要与调度中心一致。
+- 不要为了先跑起来把示例密钥换成固定串提交:`THINGLINKS_SECURITY_AES_KEY` 所有服务必须相同,缺了启动失败,已有数据后不能随意更换;`XXL_JOB_ACCESS_TOKEN` 为空时执行器拒绝启动,且要与调度中心一致。
 - **本地环境值不提交**:cloud `src/main/filters/config-dev.properties`、前端 `.env.development` 只保留默认值。
 - 前端只用 pnpm,`pnpm-lock.yaml` 入库。
 - 所有工程共用的开发规则(配置默认不加、方案从简、验证与提交)见 [coding-rules](../thinglinks-cloud/references/coding-rules.md);移动或改名用 `git mv` 单独成笔。

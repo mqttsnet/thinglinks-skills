@@ -78,7 +78,7 @@ rule ─┬ CID_THINGLINKS_DEVICE_EVENT_BRIDGE        → BridgeDeviceEventConsu
 - `COMMAND`(0):走 `processDeviceCommands`;记成功不代表发出,单台发送失败只写进 `device_command.status`,目标设备不在缓存时一条不发也返回成功;调用抛错 / 超时才记失败。
 - `ALERT`(1):`RuleAlarmRecordService.triggerDeviceAlarm`。`FORWARD`(2):未实现,日志 `FORWARD action is not implemented yet`。
 - 动作成败写 `rule_action_execution_log.result`;规则级 `rule_execution_log.status` 写死已完成。
-- 三张日志表的 `start_time` / `end_time` 是 `datetime(3)`(升级脚本:商业版 `docs/db/mysql/1.0.9/tenant-schema.sql`,开源版 `V1.5.0__apply_schema.sql`;改列要重建表)。顺序看 `extendParams.seq`,不要按主键或时间戳排。
+- 三张日志表的 `start_time` / `end_time` 是 `datetime(3)`(升级脚本:商业版 `docs/db/mysql/1.0.9/tenant.sql`,开源版 `V1.5.0__apply_schema.sql`;改列要重建表)。顺序看 `extendParams.seq`,不要按主键或时间戳排。
 - 是否落库由 `ExecutionLogBuffer.hasOutcome()` 决定,写死在 `ExecutionLogEventPublisher.flushBuffer`,没有开关;要看未命中过程只能改代码。
 - 清理任务 `sceneExecutionLogCleanupJobHandler`(`thinglinks-iot-executor` 的 `RuleJob`)要人工建,参数 `{"retentionDays":N}`,缺省 90,允许 7–3650。
 - 日志:评估过程是 DEBUG(`[ActionCooldown] suppressed`);唯一的 INFO 是 `[RuleAction] executed`。

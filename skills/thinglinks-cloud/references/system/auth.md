@@ -32,15 +32,13 @@
 
 ## 平台运维操作(`OperationsAccess`,oauth-api)
 
-controller 里显式调用:要求操作者企业受信、会话与上下文一致、员工版本当前、持有权限码(任一即可),并且在**切目标企业库之前**按操作者自己的会话判定。
+controller 里显式调用:要求操作者属于平台方企业、会话与上下文一致、员工版本当前、持有权限码(任一即可),并且在**切目标企业库之前**按操作者自己的会话判定。
 
-| 配置(Nacos 模板里没有) / 环境变量 | 默认 | 管什么 |
-| --- | --- | --- |
-| `thinglinks.operations.trusted-tenant-ids` / `THINGLINKS_OPERATIONS_TENANT_IDS` | `1` | 企业审核与初始化、绑定 / 解绑管理员、在线用户、跨企业接口日志(`selectLogTenant`) |
-| `thinglinks.operations.script-publisher-tenant-ids` / `THINGLINKS_SCRIPT_PUBLISHER_TENANT_IDS` | 同上 | 规则脚本新增 / 复制 / 编辑(`requireScriptPublisher`) |
-| `thinglinks.operations.script-debug-enabled` / `THINGLINKS_SCRIPT_DEBUG_ENABLED` | `false` | `POST /mqs/transform/debug`、`/rule/groovyScript/runDirectCompile`(`requireScriptDebug`):开关之外还要受信运营企业 + `rule:groovy:ruleGroovyScript:mockDebug` |
+- **平台方企业**:商业版 1.0.9 固定是企业 1,没有配置项;开源版 1.5.0 由 `thinglinks.operations.trusted-tenant-ids` 指定(默认 `1`),脚本发布名单 `script-publisher-tenant-ids` 默认沿用它。
+- 管哪些操作:企业审核与初始化、绑定 / 解绑管理员、在线用户、跨企业接口日志(`selectLogTenant`)、规则脚本新增 / 复制 / 编辑(商业版还包括删除)。
+- **脚本在线调试**:`POST /mqs/transform/debug`、`/rule/groovyScript/runDirectCompile` 过 `requireScriptDebug`,除了平台方企业和权限码 `rule:groovy:ruleGroovyScript:mockDebug`,还要打开 `thinglinks.operations.script-debug-enabled`(默认 `false`)。
 
-报「当前身份没有该平台运维操作的权限」看前两项;报「当前环境未开启脚本在线调试」是开关没开。
+报「当前身份没有该平台运维操作的权限」看企业和权限码;报「当前环境未开启脚本在线调试」是开关没开。
 企业启停、删企业、各服务 `/ds/remove` 由接口权限码控制,见 `platform-admin.md`。
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 oauth / system 源码一致),客户端凭据格式 2026-12-22 复核;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25(平台运维操作,商业版 1.0.9 内部版本),其余代码核对 2026-12-19/22;官网比对 2026-12-22。

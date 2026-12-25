@@ -22,19 +22,14 @@
 | 项 | 现状 |
 | --- | --- |
 | 头与格式 | `X-Thinglinks-Internal-Auth: <epoch 秒>.<hex(HMAC-SHA256(secret, "thinglinks-internal-auth:v1:" + epoch))>`(`InternalAuthToken`) |
-| 谁来签 | 网关 `InternalAuthGatewayFilter`(转发到 `signed-services`);服务间 HTTP Interface(`InternalAuthRequestInterceptor`,按 group 名);规则服务调插件实例只给 Nacos 中注册的规则实例签 |
+| 谁来签 | 网关 `InternalAuthGatewayFilter`(只签转发到 `thinglinks-*-server` / `thinglinks-*-executor` 的请求);服务间 HTTP Interface(`InternalAuthRequestInterceptor`,按 group 名);规则服务调插件实例只给 Nacos 中注册的规则实例签 |
 | 谁来验 | `thinglinks-sa-token-ext` 的 `InternalAuthFilter`(`HIGHEST_PRECEDENCE + 1`,早于一切业务过滤器),仅微服务模式(Servlet + `thinglinks.webmvc.header=true`)装配;引入 `thinglinks-common-config` 的 server 都带它。sop-gateway-server、monitor-server 不引该模块 |
-| 不验的路径 | `exclude-paths`,默认 `/actuator`、`/actuator/**`(按 `servletPath + pathInfo` 规范化后的路径匹配);actuator 由 `ActuatorSecurityConfig` 做 Basic 认证 |
+| 不验的路径 | `/actuator`、`/actuator/**`(按 `servletPath + pathInfo` 规范化后的路径匹配);actuator 由 `ActuatorSecurityConfig` 做 Basic 认证 |
 | 失败 | **403**,体 `R.fail(403, "请通过网关访问")`;日志 `[internal-auth] 拒绝未经网关签名的请求 … 签名=缺失/无效或已过期` |
-| 配置 | `thinglinks.security.internal-auth.*`(`InternalAuthProperties`,模板在 Nacos `common.yml`) |
+| 配置 | 没有单独的配置。签名密钥由平台加密密钥 `THINGLINKS_SECURITY_AES_KEY` 算出(`InternalAuthToken.deriveSecret`),有效期和允许的时钟偏差固定 5 分钟 |
 
-同一配置段还有:`secret: ${THINGLINKS_INTERNAL_AUTH_SECRET:}`、`secondary-secret: ${THINGLINKS_INTERNAL_AUTH_SECONDARY_SECRET:}`(只验不签,轮换用)、
-`max-clock-skew: 5m`(有效期即允许的时钟偏差)、`signed-services: [thinglinks-*-server, thinglinks-*-executor]`、`exclude-paths: [/actuator, /actuator/**]`。
-
-- 密钥缺失、短于 32 字符或以 `replace-with` 开头(示例占位值)→ **网关和服务都拒绝启动**(`requireUsableSecret`,`secondary-secret` 非空时同样要求;
-  `max-clock-skew` 必须为正)。密钥两端先 `trim` 再用。docker-compose 用 `${THINGLINKS_INTERNAL_AUTH_SECRET:?…}` 强制提供,`openssl rand -hex 32` 生成。
-- 轮换:新密钥先填 `secondary-secret` → 与 `secret` 互换 → 清空 `secondary-secret`;**每一步都等全部服务生效**再走下一步。
-- `thinglinks.security.internal-auth.enabled=false` 关掉签名与校验,**只用于单机排障**,任何他人可达的环境都必须开启。
+- 所有服务的 `THINGLINKS_SECURITY_AES_KEY` 必须相同,缺了启动失败。它同时用于数据库敏感字段加密,**不能单独更换**。
+- 没有关闭签名的开关。
 - 签名只覆盖 HTTP。Dubbo(sop-gateway ↔ openapi、sop-admin → sop-gateway)和 XXL-RPC 执行器端口(18901/18911,用 `XXL_JOB_ACCESS_TOKEN`)不经过它,
   这些端口连同 Nacos 只在内网开放,见 `../system/open-platform.md`。
 
@@ -48,19 +43,10 @@ BifroMQ 插件(`baseUrl` 填网关,接口在 `/link/anyTenant/deviceOpen/` 下)�
 
 | 情况 | 看什么 |
 | --- | --- |
-| 人在本机用 Swagger / Postman / curl 直连服务端口 | 预期行为。改走网关;确需直调 `/inner/**` 见下方本机排障 |
-| 服务间调用被拒 | 两端 `THINGLINKS_INTERNAL_AUTH_SECRET` 是否同一把(轮换中看 secondary);时钟偏差是否超过 `max-clock-skew`;目标 group 名是否命中 `signed-services`;是不是手写的 `RestTemplate` 没带头 |
+| 人在本机用 Swagger / Postman / curl 直连服务端口 | 预期行为。改走网关;`/inner/**` 用它的业务入口或单元测试验证 |
+| 服务间调用被拒 | 两端 `THINGLINKS_SECURITY_AES_KEY` 是否相同;服务器时钟是否相差超过 5 分钟;目标 group 名是否符合 `thinglinks-*-server/-executor`;是不是手写的 `RestTemplate` 没带头 |
 | 经网关的请求被下游拒 | 路由是否写成 `lb://服务名`(写死 `http://ip:port` 时网关不签);服务名是否符合 `thinglinks-*-server/-executor` |
 | 健康检查失败 | 探活路径是否在 `/actuator/**` 下(其他路径一律要签名) |
-
-本机排障直调某个服务的 `/inner/**`(需要知道密钥;签名按凭证对待,不要贴进日志或工单):
-
-```bash
-ts=$(date +%s)
-sig=$(printf 'thinglinks-internal-auth:v1:%s' "$ts" \
-  | openssl dgst -sha256 -hmac "$THINGLINKS_INTERNAL_AUTH_SECRET" -hex | awk '{print $NF}')
-curl -H "X-Thinglinks-Internal-Auth: $ts.$sig" -H "TenantId: <租户>" http://127.0.0.1:<服务端口>/inner/...
-```
 
 ## 把接口迁到 / 迁出 `/inner`
 
@@ -70,4 +56,4 @@ curl -H "X-Thinglinks-Internal-Auth: $ts.$sig" -H "TenantId: <租户>" http://12
 4. 从 `anyUser` / `anyTenant` 改成普通接口要登记权限并写升级脚本,否则网关默认拒绝。
 5. 验证:网关访问 `/xxx/inner/**` 被拒;服务间可通、租户库切换正确;商业版直连服务端口不带签名返回 403。
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(商业版 `feature/2026.12-feature-syncCode`);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25(签名密钥与配置,商业版 1.0.9 内部版本),其余代码核对 2026-12-19;官网比对 2026-12-22。

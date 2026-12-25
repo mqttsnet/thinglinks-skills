@@ -40,8 +40,8 @@
 
 ## 保存与调试权限
 
-- 保存 / 修改 / 复制过 `OperationsAccess.requireScriptPublisher`(企业名单见官网;另要会话版本有效 + `rule:groovy:ruleGroovyScript:add` / `edit` / `copy`)。**删除不过这道检查**,只受接口权限与数据范围。
-- 调试(mqs `POST /transform/debug`、rule `POST /groovyScript/runDirectCompile`)过 `requireScriptDebug`:开关 + 受信运营企业 `THINGLINKS_OPERATIONS_TENANT_IDS` + `…:mockDebug`;**mqs 与 rule 都要配**。口径见 [auth.md](../system/auth.md)。
+- 保存 / 修改 / 复制过 `OperationsAccess`:只有平台方企业能用,另要会话版本有效 + `rule:groovy:ruleGroovyScript:add` / `edit` / `copy`。删除在商业版也过这道检查,开源版只受接口权限与数据范围。
+- 调试(mqs `POST /transform/debug`、rule `POST /groovyScript/runDirectCompile`)过 `requireScriptDebug`:平台方企业 + `…:mockDebug` + 调试开关,**mqs 与 rule 都要开**。口径见 [auth.md](../system/auth.md)。
 - 调试的物模型版本:页面所选 → 设备绑定 → 产品生效版本(与运行时不同)。
 - 复制只返回去掉 id 的草稿,不入库。保存 / 删除在事务里加行锁,身份字段变了先清旧桶。
 

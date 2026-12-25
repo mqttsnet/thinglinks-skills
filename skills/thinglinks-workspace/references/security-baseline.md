@@ -8,7 +8,8 @@
 - [ ] **禁止**把本机环境值提交进入库的本地模板:cloud `src/main/filters/config-dev.properties`、web `.env.development` 只保留 `127.0.0.1` 与默认值
 - [ ] 真实凭证进过 git 历史 = 已泄露,**必须轮换**;删文件/改库存救不了历史。从示例配置或 SQL 里照抄过的口令、密钥同样视为已公开,升级时轮换
 - [ ] 设备密钥、SIP 认证密码等敏感字段**加密落库**(如 AES),禁止明文存储
-- [ ] 服务间签名密钥 `THINGLINKS_INTERNAL_AUTH_SECRET`(商业版):网关与所有服务用同一把,≥32 字符,不得用示例占位值;轮换走 `secondary-secret` 三步法,每步全部服务生效后再做下一步
+- [ ] 平台加密密钥 `THINGLINKS_SECURITY_AES_KEY` / `IV` 所有服务一致,不得用示例值;商业版的服务间签名也由它算出
+- [ ] 商业版的 `THINGLINKS_BROKER_TOKEN` 与 BifroMQ 插件的 `brokerToken` 一致,用随机串,不得用示例值
 - [ ] 调度中心与执行器必须配置一致且非空的 `XXL_JOB_ACCESS_TOKEN`;空令牌时执行器拒绝启动、调度中心拒绝调度 API
 
 ## 2. 多租户隔离(平台最高红线)

@@ -66,7 +66,7 @@
 
 企业状态 `TenantStatusEnum`(`enums/biz/tenant.ts`):`05` 正常 / `10` 待初始化结构 / `15` 待初始化数据源 / `20` 已撤回 / `25` 待审核 / `30` 已拒绝 / `35` 已同意。行操作按状态和 `VITE_GLOB_MULTI_TENANT_TYPE` 显隐(`defTenant/index.vue`):`COLUMN` 下 `10` 直接调 `initData`;`DATASOURCE_COLUMN` 下 `10` 弹 `InitData.vue`,`05 / 15 / 35` 可「链接数据源」(`LinkDataSource.vue`:先 `/gateway/findOnlineServicePrefix`,再逐服务 `ds/initDataSource`)。新企业视频页报未知列时,按 cloud 的 [video.md](../../thinglinks-cloud/references/video/video.md) 补列。
 
-接口日志跨企业查看或清理,后端 `OperationsAccess.selectLogTenant` 还要求当前企业在可信运营名单内且精确持有权限码(查询 `tenant:ops:interface:log`,清理 `tenant:ops:interfaces:log:delete`,明细 `tenant:ops:interfaces:log:logging[:delete]`)。敏感接口登记见 [routing-permission.md](routing-permission.md)。
+接口日志跨企业查看或清理,后端 `OperationsAccess.selectLogTenant` 还要求当前企业是平台方企业且精确持有权限码(查询 `tenant:ops:interface:log`,清理 `tenant:ops:interfaces:log:delete`,明细 `tenant:ops:interfaces:log:logging[:delete]`)。敏感接口登记见 [routing-permission.md](routing-permission.md)。
 
 ### 企业端
 

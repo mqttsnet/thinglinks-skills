@@ -18,7 +18,7 @@
 1. 命中 `inner` → 403,优先于一切放行名单。
 2. 命中内置敏感路由 `PRIVILEGED_ROUTES`(`/transform/debug`、`/groovyScript/**`、`/baseEmployee/bindTenantAdmin|bindUser|toExamineTenantAndBindUser`、
    `/defTenant/updateStatus|initData`、`/cardSimOpen/**`、`/defUser/onlineUsers/**`、`/extendInterfaceLog/**`、`/extendInterfaceLogging/**`):
-   在放行名单里也要登录 + **显式登记的权限**;只匹配登记的 HTTP 方法(不吃 `ALL`)、固定路径与数值 `{id}`;`anyone`、`unregisteredApis` 都打不开。
+   在放行名单里也要登录 + **显式登记的权限**;只匹配登记的 HTTP 方法(不吃 `ALL`)、固定路径与数值 `{id}`;`anyone`(开源版还有 `unregisteredApis`)打不开。
 3. 命中 `anyUser` / `anyTenant` / `baseUri` → 匿名放行。`anyUser` 保留客户端给的 `TenantId`,`anyTenant` 删掉它。
    `baseUri` 写死在代码里(静态资源、`/v3/**`、`/actuator/**`、`/druid/**`、`/anno/**` 等),Nacos 里一般不写。
 4. 其余:`checkTokenSources` → 取会话 → `TokenContextFilter.bindSession`(会话绑定租户、员工版本当前,用会话值覆盖身份头)→ 敏感路由或 URI 授权。
@@ -32,8 +32,8 @@
 - 来源 `DefResourceFacade.listAllApi()` = `DefResourceApiMapper.findAllApi`,键 `URI###METHOD`;资源停用时权限码置空。
 - 同一「方法 + 路径」登记在多条资源上:权限码合并,任一即可。一个请求匹配到多组(精确方法与 `ALL`、模板)时**每组都要满足**;某组为空 → 拒绝。
 - 启动预热,之后按 `gateway.resource-api.refresh-ms` 刷新;刷新失败沿用旧快照,冷启动取不到按 503。
-- 随版本交付登记:商业版 `docs/db/mysql/<版本>/default-data.sql`,开源版 `docs/db/mysql/default/migration/`。
-  同目录 `route-review.tsv` 是差异清单,「待审」项要逐条核对再登记。规范见各仓 `docs/接口权限配置规范.md`;可用接口从各服务 `/anyone/systemApiScan` 扫描。
+- 随版本交付登记:商业版 `docs/db/mysql/<版本>/default.sql`,同目录 `route-review.tsv` 只列允许不登记的接口;开源版 `docs/db/mysql/default/migration/`,`route-review.tsv` 是差异清单,「待审」项要逐条核对再登记。
+  规范见各仓 `docs/接口权限配置规范.md`;可用接口从各服务 `/anyone/systemApiScan` 扫描。
 
 ## 路由与开放平台网关
 
@@ -60,4 +60,4 @@
 | 直连服务端口 403「请通过网关访问」 | 商业版预期行为,见 `../security/internal-api-governance.md` |
 | 灰度不生效 | 请求头 `gray_version` 与实例元数据 `spring.cloud.nacos.discovery.metadata.gray_version` |
 
-> 📌 **最后核对**:2026-12-24(路由与 Cookie 模板、监控页),其余代码核对 2026-12-19/20;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25(登记脚本),路由与 Cookie 模板、监控页 2026-12-24,其余代码核对 2026-12-19/20;官网比对 2026-12-22。

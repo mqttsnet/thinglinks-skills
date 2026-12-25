@@ -29,7 +29,7 @@ util `thinglinks-cloud-starter` 的 `HttpServiceAutoConfiguration` 给所有 gro
 
 ## 服务间签名(商业版,客户端一侧)
 
-- `InternalAuthAutoConfiguration`(仅 Servlet 且 `thinglinks.webmvc.header=true`)把 `InternalAuthRequestInterceptor` 挂到命中 `signed-services` 的 group 上。
+- `InternalAuthAutoConfiguration`(仅 Servlet 且 `thinglinks.webmvc.header=true`)把 `InternalAuthRequestInterceptor` 挂到平台服务的 group 上。
   **group 名决定签不签**:新平台服务不按 `thinglinks-*-server` / `-executor` 命名会被下游 403;外部系统反过来不要取这种名字,否则签名发给外部。`bifromq-api`、`thinglinks-job-admin` 不签。
 - 手写 `RestTemplate` / `RestClient` 不会自动带签名:改成 HTTP Interface,或像 `PluginInfoServiceImpl`、网关 `OpenApi3Controller` 那样注入 `ObjectProvider<InternalAuthRequestInterceptor>`。
 - **下游 403 会被熔断包成 `R.timeout()` 或异常**:「下游一直不可用」时先查下游日志 `[internal-auth] 拒绝未经网关签名的请求`。服务端与密钥见 `../security/internal-api-governance.md`。

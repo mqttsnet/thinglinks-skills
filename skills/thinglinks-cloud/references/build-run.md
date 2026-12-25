@@ -25,7 +25,7 @@
 
 - 启动必填(缺了起不来):`NACOS_*`、`SEATA_NAMESPACE`、`ACTUATOR_USERNAME/PASSWORD`(引 `thinglinks-common-config` 的服务)、
   `XXL_JOB_ACCESS_TOKEN`(执行器;base-server 调调度中心 API 也用它)、`THINGLINKS_SECURITY_AES_KEY/IV`。
-- `THINGLINKS_INTERNAL_AUTH_SECRET`:商业版网关和所有服务必填,≥32 字符、同一把,`replace-with` 开头视为未配置。
+- 商业版 1.0.9 另需 `THINGLINKS_BROKER_TOKEN`,和 BifroMQ 插件的 `brokerToken` 相同。服务间签名没有单独的密钥,由 AES 密钥算出,所以**所有服务的 AES 密钥必须一致**。
 - AES:两版 compose 都强制提供 key 与 IV,缺了不启动。
 - `NACOS_IP` / `NACOS_DISCOVERY_IP`:商业版 compose 必填;开源版默认 `127.0.0.1`,跨机部署要改。起之前先 `docker compose -f docker/docker-compose.yml config`。
 - Nacos 端口两个值都会遇到:Maven filter 默认 `8848`,compose 用 `NACOS_PORT: 18848`。
@@ -35,7 +35,7 @@
 IDE 起了服务后用 Swagger / Postman 直打服务端口得到 **403「请通过网关访问」**,是预期行为。
 
 - 走网关 `http://127.0.0.1:18760/<服务前缀>/...` 并带令牌。
-- 确需直连:在**本机**该服务设 `thinglinks.security.internal-auth.enabled=false`(别带进共享环境),或按 `security/internal-api-governance.md` 的脚本生成签名头。
+- 内部接口用它的业务入口或单元测试验证,没有关闭签名的开关。
 - 经网关 403「无权访问该接口」是另一回事:接口没登记,见 `system/gateway.md`。
 
 ## 跨仓库联动

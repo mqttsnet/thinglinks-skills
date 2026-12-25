@@ -52,8 +52,8 @@
 - **点播** `PlayService.doPlay`:分布式锁(device,channel)→ 复用检查(会话在且媒体节点上流还在,否则清理重建,日志 `[流复用失效]`)→ 选节点 → 分配 SSRC + RTP 端口 → `openRtpServer` → INVITE(等 200 OK 10s)→ `TCP_ACTIVE` 时让媒体节点主动连设备端点 → 存 `SsrcTransaction`。空闲 `on_stream_none_reader` → stop。
 - **媒体节点选择**:注册时绑默认节点(`is_default`,每租户一条)里心跳最近的一台,没有就记 `auto`;点播时 `auto` 先挑默认节点、再退到全部,绑定节点离线也自动换(日志 `[选节点]`)。
 - **建档来源**:GB28181 由 Catalog 同步(`CatalogSyncManager`);RTSP / ONVIF 手工或 `/onvif/import`;JT/T 1078 先建档后接入。
-- 表:`video_device` / `video_channel` / `video_channel_preset`、`video_device_alarm`、`video_device_mobile_position`、`video_device_group` / `_relation`、`video_platform` / `_catalog` / `_channel`、`video_record_plan` / `_file`、`video_notify_subscription`、`video_sip_config`(密码 AES)、`video_media_server`、`video_stream_proxy` / `_push`。`deviceRole`:`DEVICE` / `PLATFORM`(下级平台)。存量租户升级走 `docs/db/mysql/1.0.9/tenant-schema.sql`。
-- **租户缺列(商业版)**:用较早的 1.0.9 开发构建开的租户,视频页可能报未知列(`video_sip_config.ip_whitelist`、`video_media_server.is_default`、`video_record_plan.device_identification` / `channel_identification`),按 `tenant-schema.sql` 对应段补列。当前建表脚本已是新结构。
+- 表:`video_device` / `video_channel` / `video_channel_preset`、`video_device_alarm`、`video_device_mobile_position`、`video_device_group` / `_relation`、`video_platform` / `_catalog` / `_channel`、`video_record_plan` / `_file`、`video_notify_subscription`、`video_sip_config`(密码 AES)、`video_media_server`、`video_stream_proxy` / `_push`。`deviceRole`:`DEVICE` / `PLATFORM`(下级平台)。存量租户升级走 `docs/db/mysql/1.0.9/tenant.sql`。
+- **租户缺列(商业版)**:用较早的 1.0.9 开发构建开的租户,视频页可能报未知列(`video_sip_config.ip_whitelist`、`video_media_server.is_default`、`video_record_plan.device_identification` / `channel_identification`),按 `docs/db/mysql/1.0.9/tenant.sql` 对应段补列。当前建表脚本已是新结构。
 
 ## 定时任务与集群
 

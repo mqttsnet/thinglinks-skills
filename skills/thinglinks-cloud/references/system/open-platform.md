@@ -38,7 +38,7 @@ sop-admin 事务提交后 `ChangeApiListener` → `@DubboReference RefreshServic
 
 - `createKeys` 只生成,`updateKeys` 才保存。ISV 私钥用来签请求,平台私钥用来签回调,只在服务端使用,不得由接口或页面返回。
 - ISV 信息在默认库里跨企业共用一张表,按 id 操作的接口都要校验「本人或持有运营权限码」。
-- 企业用户在「应用申请」页看密钥报 403:先查租户侧是否登记了 `basic:open:accessKey` → `GET /sopadmin/sopIsvInfo/getKeys`(商业版 1.0.9 的 `default-data.sql` 已登记);没登记时由平台侧下发。
+- 企业用户在「应用申请」页看密钥报 403:先查租户侧是否登记了 `basic:open:accessKey` → `GET /sopadmin/sopIsvInfo/getKeys`(商业版 1.0.9 的 `default.sql` 已登记);没登记时由平台侧下发。
 - 部署顺序:先升级 sop-admin,再执行数据脚本。
 
 ## 回调(官网写当前版本不可用,以下是代码结构,未实测)
