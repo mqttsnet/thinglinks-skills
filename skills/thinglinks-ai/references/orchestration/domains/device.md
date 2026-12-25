@@ -32,7 +32,7 @@
 ## 命令的三个工具答的是三件事
 
 - `get_thing_model` —— 这个产品**有哪些**命令(只到命令名与说明)
-- `get_device_command_history` —— **下发过**哪些、成功没有
+- `get_device_command_history` —— **下发过**哪些、设备回没回,读法见 [command-not-effective](../../workflows/iot/command-not-effective.md)
 - `get_command_definition` —— 某一条**怎么填**:参数类型、取值范围、是否必填、单位
 
 判断「命令下发失败是不是参数填错了」要第三个。**单位尤其要看** —— 量纲对不上

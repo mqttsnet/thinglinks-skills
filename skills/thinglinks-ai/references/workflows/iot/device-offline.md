@@ -32,8 +32,8 @@ requires: [get_device, get_device_shadow, get_thing_model]
 如果设备详情直接报未找到,那么设备可能是好的,只是这个标识不对或不在本企业。
 先确认标识来源:是用户手输的,还是从设备清单里选的。
 
-不要说成「你没有权限看这台设备」—— 组织级数据范围默认不加在这条链路上,查不到多半是标识不对;
-用户坚持控制台里看得到时,再按 [boundaries/data-visibility](../../boundaries/data-visibility.md)
+不要一上来就说「你没有权限看这台设备」—— 查不到多半是标识不对。
+标识无误、或用户坚持控制台里看得到时,再按 [boundaries/data-visibility](../../boundaries/data-visibility.md)
 里「控制台看得到、这里看不到」那一节说。
 
 ## 结论要给到下一步

@@ -1,4 +1,0 @@
-interface:
-  display_name: "ThingLinks BifroMQ Plugins"
-  short_description: "Develop and review ThingLinks BifroMQ broker plugins safely"
-  default_prompt: "Use $bifromq-plugin to guide a safe change in the ThingLinks BifroMQ plugins."

@@ -2,18 +2,19 @@
 
 > 官网:[Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md)、[访问控制配置](https://thinglinks.mqttsnet.com/guide/access-control.md)。本篇只写官网没有的代码细节。
 
-三套匹配别混:ACL(插件内 `MqttTopicMatcher`,HTTP 回退用 `AclMatcherUtil`);规则脚本 / 数据桥接主题模式(`MqttTopicMatcher`);上行 handler 路由是 Java 正则(见 [uplink-pipeline.md](uplink-pipeline.md))。
+ACL、规则脚本 / 数据桥接、上行 handler 路由是三套匹配,别混:脚本与桥接用 `MqttTopicMatcher`,handler 路由是 Java 正则(见 [uplink-pipeline.md](uplink-pipeline.md)),ACL 两版不同。平台下行(BifroMQ `/pub`)不过设备 ACL。
 
-## 代码位置
+## 商业版 1.0.9
 
-- 插件:`BifromqAuthProviderPluginAuthProvider.check`,见 [`bifromq-plugin` 的 auth-acl](../../../bifromq-plugin/references/auth-acl.md)。元数据规则键 `aclRule`(来自认证结果 `aclRuleListResult`);有适用规则但都不匹配时直接拒绝,不回退 HTTP。
-- link:`DeviceAclRuleServiceImpl.checkAclPermission` → `AclTopicPatternPlaceholderReplacer`(与 util `TopicPlaceholders` 同一组键)→ `AclMatcherUtil.isTopicAllowed`(`link-biz` `utils/acl`;编译缓存 10 万条,访问 10min / 写入 30min)。映射不出的动作拒绝(`Unsupported action type for ACL`)。
-- 发布被拒时 BifroMQ 断连(事件 `NoPubPermission` → `mqtt.server.disconnect.topic`,mqs 记动作 `CLOSE`)。
-- 平台下行走 `MqttBrokerServiceImpl.publishMessage` → BifroMQ `/pub`,不过设备 ACL。
+- 平台、WebSocket 接入和 BifroMQ 插件同一套规则,平台侧是 util 的 `MqttAclMatcher`(`com.mqttsnet.basic.utils.topic`):允许规则要完全覆盖请求的范围(`covers`),拒绝规则有交集就生效(`overlaps`);`a/#` 匹配 `a`。没有规则命中就拒绝。
+- 判断顺序(`DeviceAclRuleServiceImpl.decideTopicAccess`):去掉动作不符、IP 不在白名单的规则 → 按 `priority` 从小到大 → 第一条命中的决定结果。IP 白名单为空表示不限。
+- MQTT 由插件在内存里判断,见 [plugin.md](../bifromq/plugin.md)。规则由 `BrokerSyncAnyTenantController`(`/anyTenant/deviceOpen/aclRules/*`、`/tenantPolicies`)提供,变更由 `AclRuleBrokerSyncListener` 在提交后通知,漏掉的由插件每 30 秒一次的同步补上。
+- WebSocket 和 HTTP 上行由 broker `WsAclGuard` 判断,开关 `thinglinks.ws.acl.mode`(`OFF` 默认 / `OBSERVE` / `ENFORCE`),和插件的 `acl.mode` 分别设置;结果缓存 1 分钟。来源 IP 是连接对端,经网关时是网关地址。
+- 新建产品自动生成一条最低优先级(1000)的允许规则 `/+/devices/${device_identification}/#`(`createDefaultRule`);单台设备最多同时启用 200 条(含产品级)。
 
-## ⚠️ 两个 matcher 结果可能不同
+## 开源版 1.5.0
 
-官网写插件和平台判断规则相同。匹配实现并不完全一致:`MqttTopicMatcher` 认为 `a/b/#` 匹配 `a/b`,`AclMatcherUtil` 编译成 `^a/b/.*$` 不匹配。规则写 `a/b/#` 时,元数据路径与 HTTP 回退路径对 `a/b` 的结果相反。
+link 侧用 link-biz 的 `AclMatcherUtil.isTopicAllowed`:规则 `a/b/#` 不匹配 `a/b`,和商业版的 `MqttAclMatcher` 不同。
 
 ## `MqttTopicMatcher`(util-core `com.mqttsnet.basic.utils.topic`)
 
@@ -23,4 +24,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19;两个 matcher 本次按商业版 `b270f47e0` 与 `thinglinks-util-pro` 源码复核,官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

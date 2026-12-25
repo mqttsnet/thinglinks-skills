@@ -23,13 +23,15 @@
 | 「设备未应答 INVITE(超时 10000ms)」 | 抓 5060 看有无 200 OK |
 | INVITE 成功一直转圈 | 节点收流端口抓包,看平台是否收到 `on_stream_changed` |
 | `TCP_ACTIVE` 失败 | 媒体节点必须能主动连到设备 200 OK 给的端点;否则换 `UDP` / `TCP_PASSIVE` |
-| 播放 / 推流被节点拒绝 | 按 app 的业务授权见 [media-access.md](media-access.md);外部推流未登记、拉流代理页建的流都会被拒 |
+| 播放 / 推流被节点拒绝 | 规则见 [media-access.md](media-access.md)。商业版:设备播放地址 10 分钟过期,每次播放前重取;推流要登记、启用并带 `pushKey`,换过密钥要更新设备上的地址。开源版:外部推流未登记、拉流代理页建的流都会被拒 |
+| 拉流代理保存失败或没画面(商业版) | 看 `last_error` 与 `[stream-proxy]`;拉流的是媒体节点,来源要它能访问 |
 | hook 全部 401 / 503 | 节点关了自动配置(`[ZLM-心跳] 节点未开启自动配置`),编辑打开;503 是 Redis / 数据库不可用 |
 | hook 回不来 | `hookHost` 不合法会回落全局前缀(「DB hookHost 不满足安全 Hook URL 约束」);换网后旧地址失效;在节点机器上直接请求网关 |
 | hook 全部 403「请通过网关访问」 | 商业版回调指向了 18796,改网关前缀(`[internal-auth]`) |
-| RTSP / ONVIF 点播失败 | 拉流的是媒体节点,从它的网络 ffplay;`[RTSP拉流]`;代理注册失败会置设备离线 |
+| RTSP / ONVIF 点播失败 | 拉流的是媒体节点,从它的网络 ffplay;`[RTSP拉流]`;商业版直接返回节点给的原因(8 秒超时) |
 | RTSP / ONVIF 在线状态不对 | 判据见 [media-access.md](media-access.md);`[存活探测]` / `[RTSP 存活探测]`,连续 3 次(每 5 分钟)才离线;用 ffprobe 试档案里的完整地址 |
 | ONVIF 扫不到 / 认证失败 | 不同二层网段或容器 bridge 收不到组播;设备时间偏差大,先对时 |
+| 截图报「流信息里没有媒体节点」 | 开源版 1.5.0 的缺陷,见 [video.md](video.md) |
 | JT1078 预览下发成功没画面 | `media-port` 未配,或 `media-ip` 与 `sip.public-host` 都空;终端到不了 media 端口;多副本 |
 | 有画面没声音 | `on_publish` 的 `enable_audio=false`;设备是否开音频编码 |
 
@@ -40,13 +42,14 @@
 | 无回放入口、控制按钮缺失或报不支持 | 能力按协议与台判定,见 [video.md](video.md) |
 | 「录像片段查询超时」 | 15 秒内要收齐分包;缩短时段;多副本时应答到了别的副本 |
 | 回放暂停恢复黑屏 / 「回放媒体接收器不可用」 | 节点 openAPI(`pauseRtpCheck` / `resumeRtpCheck`)不通 |
-| 计划不录 / 云端录像无文件 | 看调度日志的 skipped / failed 与 `fileId`,见 [stream-resources.md](stream-resources.md);设备录像计划没选通道也不录 |
-| 断流后不自动恢复 | 开源版 1.5.0 不触发;商业版 1.0.9 只恢复实时点播,见 [stream-resources.md](stream-resources.md) |
-| 告警不弹窗、订阅无通知;ONVIF / RTSP / JT1078 上下线不实时刷新 | 已知缺口,见 [runtime-state.md](runtime-state.md) |
-| ONVIF 重启后告警收不到 | 对账任务重建订阅(启动 60 秒后,每 5 分钟) |
+| 计划不录 / 云端录像无文件 | 看调度日志的 skipped / failed 与 `fileId`,见 [stream-resources.md](stream-resources.md);没选通道不录;`fileId` 为空先看文件大小上限 |
+| 断流后不自动恢复 | 开源版 1.5.0 不触发;商业版 1.0.9 只恢复国标实时点播,见 [stream-resources.md](stream-resources.md) |
+| 告警不弹窗、订阅无通知;ONVIF / RTSP / JT1078 上下线不实时刷新 | 开源版 1.5.0 的缺口,见 [runtime-state.md](runtime-state.md)。商业版查 `[视频通知]`:没有接收人、短信没填手机号都会跳过 |
+| ONVIF 告警收不到 | 对账任务重建订阅(启动 60 秒后,每 5 分钟);开源版订阅过期后不续,重启 video-server |
+| 上级平台点播 503 | 已知缺陷,见 [gb28181.md](gb28181.md) |
 | 前端收不到推送 | `/anyone/videoSocket/{deviceStatus,alarm}/{tenantId}` 按租户校验 |
-| 告警点「解决」没反应 | 必须先「确认」 |
-| 新租户报未知列 | 建表脚本落后,见 [video.md](video.md) |
+| 告警点「解决」没反应 | 必须先「确认」(商业版会报错提示) |
+| 视频页报未知列 | 租户库没升级,见 [video.md](video.md) |
 | 多副本下挂断丢失、流停不下 | 各副本独立 `SIP_PUBLIC_HOST`,国标只用一个信令节点;`[BYE] 未找到 dialog` |
 | 删设备后分组还在 | 有其他设备 / 子分组的分组保留,手工整理 |
 | SIP 回 413 | `Content-Length` 缺失 / 不一致 / 超 512 KiB |
@@ -55,13 +58,13 @@
 
 - `sip.port` 5060;`sip.public-host` / `public-port`(`SIP_PUBLIC_HOST` / `PORT`,不在本机网卡上属正常)。
 - `sip.register-time-interval` 60(级联 Expires);`sip.timeout` 5000 ms;报文上限见 [gb28181.md](gb28181.md)。
-- `media.hook-domain-prefix`(`VIDEO_HOOK_DOMAIN_PREFIX`);`media.media-rest.*` 连接 5s、读 10s、重试 3 次(1s 起 ×2)。
+- `media.hook-domain-prefix`(`VIDEO_HOOK_DOMAIN_PREFIX`);`media.media-rest.*` 连接 5s、读 10s、重试 3 次(1s 起 ×2;商业版只在没收到应答时重试)。
 - `notify.domain` 空;JT1078 与存活探测项见 [media-access.md](media-access.md)。
 - 进程内任务周期见代码 `@Value`:`video.jt1078.tenant-index-reconcile-*`(600000ms)、`video.onvif.alarm-reconcile-*`(300000ms)、`video.gb28181.audio-broadcast-reconcile-interval-ms` / `record-info-reconcile-interval-ms`(5000ms)、`video.tenant-lookup.*`(重试 4 次,2500ms 起 ×2)。
 
 ## 日志前缀
 
-`[JT1078]` / `[JT808]`、`[国标级联]` / `[平台注册]` / `[平台级联]`、`[ONVIF]` / `[ONVIF 导入]`、`[Catalog全量]` / `[CatalogNotify]`、`[ZLM]` / `[ABL]` / `[媒体服务节点]` / `[媒体API重试]`、`[SIP]` / `[SIP白名单]` / `[Keepalive]` / `[心跳监控]`、`[设备存活]`、`[存活探测]`、`[RTSP拉流]` / `[拉流代理]`、`[SSRC对账]`、`[流恢复]` / `[流复用失效]`、`[设备对讲]` / `[对讲]`、`[HookSubscribe]`、`[WS-设备状态]` / `[WS-媒体指标]`、`[录像本地回收]`、`[回放控制]`、`[BYE]` / `[SIP Dialog]`、`[设备删除]`、`[internal-auth]`。
+`[JT1078]` / `[JT808]`、`[国标级联]` / `[平台注册]` / `[平台级联]`、`[ONVIF]` / `[ONVIF 导入]`、`[Catalog全量]` / `[CatalogNotify]`、`[ZLM]` / `[ABL]` / `[媒体服务节点]` / `[媒体API重试]`、`[SIP]` / `[SIP白名单]` / `[Keepalive]` / `[心跳监控]`、`[设备存活]`、`[存活探测]`、`[RTSP拉流]` / `[拉流代理]`(商业版 `[stream-proxy]` / `[stream-push]`)、`[SSRC对账]`、`[流恢复]` / `[流复用失效]`、`[设备对讲]` / `[对讲]`、`[HookSubscribe]`、`[WS-设备状态]` / `[WS-媒体指标]`、`[录像本地回收]` / `[录像计划]`、`[回放控制]`、`[视频通知]`、`[rtp-timeout]`、`[BYE]` / `[SIP Dialog]`、`[设备删除]`、`[internal-auth]`。
 
 ## 测试
 
@@ -70,4 +73,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(商业版与开源版开发分支,控制台文案对照商业版 web),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
