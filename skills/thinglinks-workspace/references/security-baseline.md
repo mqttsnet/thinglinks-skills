@@ -60,5 +60,5 @@
 
 ---
 
-> 使用方式:改动涉及哪组就核哪组;评审/发版前全表过一遍。各机制的实现细节见对应工程 skill(`thinglinks-cloud` / `bifromq-plugin` / `thinglinks-util` / `thinglinks-web`)。
+> 使用方式:改动涉及哪组就核哪组;评审/发版前全表过一遍。各机制的实现细节见对应工程 skill(`thinglinks-cloud` / `thinglinks-util` / `thinglinks-web`)。
 > 标注"商业版"的条目,开源版部署用网络隔离达到同样效果。最后核对 2026-12-24。

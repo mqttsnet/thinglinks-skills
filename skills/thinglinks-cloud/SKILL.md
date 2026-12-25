@@ -3,12 +3,13 @@ name: thinglinks-cloud
 description: >
   Use when developing or debugging the ThingLinks cloud backend (com.mqttsnet.thinglinks): IoT
   uplink/downlink, Groovy rule scripts, protocol envelope, thing model and version publishing, OTA,
-  scene linkage, alarms, data bridging, ACL, MQTT quotas; system foundation (gateway, login, data
+  scene linkage, alarms, data bridging, ACL; the BifroMQ broker plugins (authentication, ACL modes, events, tenant
+  quotas, deployment, clustering, upgrading from 3.x); system foundation (gateway, login, data
   scope, multi-tenant, /inner APIs, service-to-service calls, XXL-Job, SOP open platform, MCP plumbing); and video
   (GB28181, ONVIF, RTSP, JT/T 1078, ZLMediaKit). Gives class locators, log anchors, edition
   differences and known defects that the official docs do not cover.
   Trigger on 规则脚本, 设备上行/下行, 数据不入库, 命令没响应, 物模型/版本发布/灰度, 场景联动不触发, 告警没收到,
-  数据桥接, 接口 403/401, 多租户串库, 数据范围/看不到数据, 服务间调用, 定时任务没跑, 开放平台验签, 国标注册不上/没画面/录像.
+  数据桥接, BifroMQ 插件/部署/集群/升级, 设备认证被拒/服务不可用, ACL 不生效, 命令回执, 租户额度, 接口 403/401, 多租户串库, 数据范围/看不到数据, 服务间调用, 定时任务没跑, 开放平台验签, 国标注册不上/没画面/录像.
   Field devices behind ThingLinks Edge belong to thinglinks-edge.
 ---
 
@@ -94,6 +95,13 @@ description: >
 | [edge-integration.md](references/iot/edge-integration.md) | 经 Edge 上云的身份、归属与回执 | 云边状态或回执不一致 |
 | [troubleshooting.md](references/iot/troubleshooting.md) | 上行各关日志锚点、错误对照、测试与校验端点 | 上行无数据,要造数或验证落库 |
 
+### BifroMQ 插件
+
+| File | Content | When to read |
+| --- | --- | --- |
+| [plugin.md](references/bifromq/plugin.md) | 认证结果、访问控制三种方式、事件与回执、额度、构建 | 改插件,查认证、ACL 或上行 |
+| [deploy.md](references/bifromq/deploy.md) | 必须遵守的部署要求、配置、集群、从 3.x 升级、节点状态 | 部署、扩容、升级,节点异常 |
+
 ### 系统底座与安全
 
 | File | Content | When to read |
@@ -125,7 +133,7 @@ description: >
 
 ## 相关 skill
 
-[`thinglinks-util`](../thinglinks-util/SKILL.md)(底座实现)· [`thinglinks-web`](../thinglinks-web/SKILL.md)(控制台)· [`bifromq-plugin`](../bifromq-plugin/SKILL.md)(broker 插件)· [`thinglinks-ai`](../thinglinks-ai/SKILL.md)(MCP 工具用法与服务内部)· [`thinglinks-edge`](../thinglinks-edge/SKILL.md)(现场接入)
+[`thinglinks-util`](../thinglinks-util/SKILL.md)(底座实现)· [`thinglinks-web`](../thinglinks-web/SKILL.md)(控制台)· [`thinglinks-ai`](../thinglinks-ai/SKILL.md)(MCP 工具用法与服务内部)· [`thinglinks-edge`](../thinglinks-edge/SKILL.md)(现场接入)
 
 ---
 

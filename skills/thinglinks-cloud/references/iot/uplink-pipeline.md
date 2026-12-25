@@ -28,7 +28,6 @@ bus 代码在 `thinglinks-mqs/thinglinks-mqs-biz-bus`,SPI 在 `thinglinks-mqs-en
 
 - `AbstractProtocolKafkaInboundConsumer` 整批并行处理。失败记录直投 `.DLT` 后整批照常提交;只有 DLT 写不进去才抛 `BatchListenerFailedException`,从失败记录起重放;整批等待超时(`BATCH_AWAIT_TIMEOUT_MS`)也整批重试。所以同分区可能乱序,CORE 写入要幂等。
 - `thinglinks.mqs.bridge.enabled=false`(`MqsBridgeProperties`,默认 true)会让 RAW **和** THING_MODEL 事件都不发,场景联动也一起停,不只是数据桥接。
-- ⚠️ **DISTED 丢消息(开源版 1.5.0)**:BifroMQ 3.3.5 一次分发带多条消息时,事件采集插件只有一条进 Kafka,其余静默丢失。「高并发下偶发丢数据、mqs 无报错」先想这条,见 [`bifromq-plugin` 的 event-collector](../../../bifromq-plugin/references/v3/event-collector.md)。
 - **重复上行(商业版)**:插件每条消息单独一条记录,`InboundDuplicateFilter` 按 traceId 去重 10 分钟,处理成功才登记,日志 `[bus.kafka.consume] 跳过重复消息`。设备没收到确认、重连后重发的 traceId 不同,仍会存两条。
 
 ## TopicHandler
@@ -64,9 +63,9 @@ bus 代码在 `thinglinks-mqs/thinglinks-mqs-biz-bus`,SPI 在 `thinglinks-mqs-en
 - 富化只读缓存(`DeviceEventEnricher`);POST 线程池是 CallerRunsPolicy,Stage 里别做重活(照 `DeviceEventRelayStage` 只提交构建器)。
 - 入库后的处理照 `DataReportDeviceEventPostProcessor`(`mqs/bridge/outbound`)。
 - 改这些要跨仓同步:
-  - `DeviceActionTypeEnum`(商业版在 `thinglinks-common` `common.enums`)→ BifroMQ 插件的事件类型(开源版 `EventTypeEnum`,商业版 `event/PlatformEventCollector`)、字典 SQL、rule 规则 JSON、`thinglinks-mqs/README.md` 第 7 节;
+  - `DeviceActionTypeEnum`(商业版在 `thinglinks-common` `common.enums`)→ BifroMQ 插件的 `event/PlatformEventCollector`、字典 SQL、rule 规则 JSON、`thinglinks-mqs/README.md` 第 7 节;
   - `BridgeMessageEnvelope` 字段 → `DeviceEventRelayStage.toEnvelope`(RAW)/ `DataReportDeviceEventPostProcessor`(THING_MODEL)/ rule 端 `BridgeRuleMatcher`、`RuleTriggerEventConsumer`。
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `e791790da`(1.0.9)与开源版 `fa656ad7`(1.5.0);DISTED 一条沿用 2026-12-24 的核对;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `e791790da`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

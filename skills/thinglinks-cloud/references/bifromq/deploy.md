@@ -1,6 +1,8 @@
-# 4.x 部署、集群与升级(商业版)
+# BifroMQ 部署、集群与升级
 
-> 可直接用的文件在商业版 cloud 仓的 `bifromq-plugin/bifromq-platform-plugin/deploy/`(`Dockerfile`、`docker-compose.yml`、`nginx.conf`、`standalone.yml`、`log4j2.xml`、`health.sh`),端口、内存和证书的要求写在各文件注释里。本篇只列必须遵守的和容易配错的。
+> 官网:[部署 MQTT 服务](https://thinglinks.mqttsnet.com/deploy/bifromq.md)、[升级](https://thinglinks.mqttsnet.com/deploy/upgrade.md)。部署步骤看官网;适用版本见 [plugin.md](plugin.md) 开头。
+
+> 可直接用的文件在 `bifromq-plugin/bifromq-platform-plugin/deploy/`(`Dockerfile`、`docker-compose.yml`、`nginx.conf`、`standalone.yml`、`log4j2.xml`、`health.sh`),端口、内存和证书的要求写在各文件注释里。本篇只列必须遵守的和容易配错的。
 
 ## 必须遵守
 
@@ -34,7 +36,7 @@
 ## 从 3.x 升级
 
 - **使用新的数据目录**:3.x 的会话、离线消息和保留消息不能沿用,旧目录留着回退用。
-- 平台、插件和 BifroMQ 停机一起升级,平台侧步骤见 cloud 仓 `docs/db/mysql/1.0.9/README.md`。平台只需填两项:`BIFROMQ_API_SERVER`(管理接口地址)和 `THINGLINKS_BROKER_TOKEN`(和插件的 `brokerToken` 相同)。
+- 平台、插件和 BifroMQ 停机一起升级,平台侧步骤见官网升级页,商业版还有 cloud 仓 `docs/db/mysql/1.0.9/README.md`。平台只需填两项:`BIFROMQ_API_SERVER`(管理接口地址)和 `THINGLINKS_BROKER_TOKEN`(和插件的 `brokerToken` 相同)。
 - 升级前确认有没有设备或 Edge 用 `ws://`、`wss://` 连接,有的话打开 Nginx 的 8080 端口。
 - 端口打开后约 1 分钟再放设备进来。至少检查:错误密码连不上、两个插件都已加载、正确账号能收发、下发命令和踢设备下线都生效。
 

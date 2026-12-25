@@ -1,6 +1,6 @@
 # MQTT 额度、运行指标与节点提醒(平台侧)
 
-**只适用于商业版 1.0.9 + BifroMQ 4.x 插件。** 开源版 1.5.0 没有这些表、接口和消费者。插件怎么执行额度、上报什么、问题代码的含义,见 [plugin.md](../../../bifromq-plugin/references/v4/plugin.md) 和 [deploy.md](../../../bifromq-plugin/references/v4/deploy.md)「看节点状态」。
+**只适用于商业版 1.0.9 + BifroMQ 4.x 插件。** 开源版 1.5.0 没有这些表、接口和消费者。插件怎么执行额度、上报什么、问题代码的含义,见 [plugin.md](../bifromq/plugin.md) 和 [deploy.md](../bifromq/deploy.md)「看节点状态」。
 
 代码在 link 的 `mqttbroker/` 包;表都在**默认库**(`def_` 开头),不在租户库。
 

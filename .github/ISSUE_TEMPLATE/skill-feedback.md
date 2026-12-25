@@ -6,7 +6,7 @@ labels: [skill]
 ---
 
 **Which skill?**
-<!-- thinglinks-cloud / thinglinks-util / thinglinks-web / bifromq-plugin -->
+<!-- thinglinks-cloud / thinglinks-util / thinglinks-web / thinglinks-edge / thinglinks-ai / thinglinks-workspace -->
 
 **What's wrong or missing?**
 <!-- e.g. a class/field was renamed, a link describes old behavior, a scenario isn't covered -->

@@ -15,7 +15,7 @@ Maven 身份固定 `com.mqttsnet.basic:thinglinks-util`(Parent `thinglinks-paren
 | CI | 根 `Jenkinsfile` | GitHub Actions 只跑版本检查,不跑 Maven |
 
 - 开源版 1.4.x 不含 util 源码,依赖外部 util 1.0.8.x(cloud / job 1.0.8.3、bifromq 1.0.8.1)。
-- 商业版的 BifroMQ 4.x 插件不依赖 util。改 ACL 匹配(`MqttAclMatcher`)时,要同步改插件仓里的同名规则判断,见 [`bifromq-plugin` 的 v4/plugin](../../bifromq-plugin/references/v4/plugin.md)。
+- 商业版的 BifroMQ 4.x 插件不依赖 util。改 ACL 匹配(`MqttAclMatcher`)时,要同步改插件仓里的同名规则判断,见 [plugin.md](../../thinglinks-cloud/references/bifromq/plugin.md)。
 - 坐标相同、各自编号,数字大小不代表新旧。**两边代码已经分叉**:协议验签、字段加密、缓存锁、Kafka 重试、灰度、databridge、condition、异步上下文、
   操作日志、Groovy 安全等实现都不同,商业版另有 `thinglinks-social-starter`;腾讯云 SDK(商业版 4.0.11 / 开源版 `-sms` 3.2.65)和验证码字体也不同。
   回答问题和移植改动前先看那一边的源码,不能互相推断。

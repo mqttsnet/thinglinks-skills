@@ -7,7 +7,7 @@
 结构化、按需加载的知识包,让任意 AI Agent(Claude Code · Codex · Cursor)秒变 ThingLinks 专家。
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![Skills](https://img.shields.io/badge/skills-7-brightgreen.svg)](#-技能列表)
+[![Skills](https://img.shields.io/badge/skills-6-brightgreen.svg)](#-技能列表)
 [![Powered by skills.sh](https://img.shields.io/badge/powered%20by-skills.sh-7c3aed.svg)](https://skills.sh/)
 [![ThingLinks](https://img.shields.io/badge/platform-ThingLinks-0960bd.svg)](https://github.com/mqttsnet/thinglinks)
 
@@ -27,13 +27,12 @@ Agent Skills 是结构化的知识包,为 AI Agent 提供某领域**按需加载
 
 | Skill | 对应仓库 | 帮你做什么 |
 | --- | --- | --- |
-| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | 云平台 —— **系统基础** / **IoT** / **流媒体** | **三域。** *IoT:* 规则脚本、协议信封、TopicHandler、下行、物模型、TDengine+影子、ACL、WS 广播。*系统基础:* WebFlux 网关、Sa-Token、内部接口、网关未登记接口默认拒绝、服务间调用(Spring HTTP Interface,商业版另有服务间签名)、DATASOURCE_COLUMN 多租户与数据范围、会话版本失效、产品清单、Nacos/Seata 部署、XXL-Job 定时任务。*IoT* 另含场景联动触发。*流媒体:* GB28181 与级联、ONVIF、RTSP、JT/T 1078(ZLMediaKit)、每节点 Hook 凭据、设备在线状态。 |
+| [`thinglinks-cloud`](./skills/thinglinks-cloud/) | 云平台 —— **系统基础** / **IoT** / **流媒体** | **三域。** *IoT:* 规则脚本、协议信封、TopicHandler、下行、物模型、TDengine+影子、ACL、WS 广播、BifroMQ 4.0.1 插件(认证、访问控制、额度、部署与集群)。*系统基础:* WebFlux 网关、Sa-Token、内部接口、网关未登记接口默认拒绝、服务间调用(Spring HTTP Interface,商业版另有服务间签名)、DATASOURCE_COLUMN 多租户与数据范围、会话版本失效、产品清单、Nacos/Seata 部署、XXL-Job 定时任务。*IoT* 另含场景联动触发。*流媒体:* GB28181 与级联、ONVIF、RTSP、JT/T 1078(ZLMediaKit)、每节点 Hook 凭据、设备在线状态。 |
 | [`thinglinks-edge`](./skills/thinglinks-edge/) | 独立 Edge 产品 —— Manager + Node-RED | **设备接入与现场维护。** 19 个内置协议模板的选择与试读、点表配置、物模型映射、点位告警与异常检测、自动诊断、只读 Edge MCP、云边数据/在线状态/命令排障、实例与组件管理、升级和备份恢复。 |
 | [`thinglinks-util`](./skills/thinglinks-util/) | 框架底座 —— 协议 / 脚本 / 缓存 / 消息 / core | 协议**编解码**、Groovy 执行与安全边界、typed **cache-aside 与锁**、Kafka/RocketMQ、桥接 SPI、敏感字段加密、ID/Jackson/topic/HLC 工具和构建发行规则。 |
 | [`thinglinks-web`](./skills/thinglinks-web/) | 前端控制台 —— Vue3 + Vben | IoT 与视频页面、defHttp API、路由权限与网关接口登记、共享组件、规则脚本调试、场景联动与通知、产品清单/构建门禁、浏览器配置安全、i18n 与开发准则。 |
-| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ broker 插件 —— 商业版 cloud 仓和开源版 monorepo 的 `bifromq-plugin/` | **按版本分开:** 商业版对应 BifroMQ 4.0.1(平台插件加守护插件),开源版对应 3.3.5(四个插件)。认证与 ACL、Kafka 事件与命令回执、租户额度、Nginx 统一入口与集群、从 3.x 升级、打包和部署。 |
-| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | 工作区结构 —— 开源版 monorepo ↔ 商业版独立仓 | **仓库与路径定位。** 工程映射(cloud / web / web-visualize / job / bifromq-plugin / util)、开源版 1.5.0 已同源与仍有差异之处、治理文件归口、独立**版本线** + `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板**占位符规则**、永不提交清单、提交风格、**安全基线**(硬性指标检查表)。 |
-| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI 服务 —— MCP 调度与运行时边界 | **用好和造好这个 MCP。** 什么问题选哪个工具、怎么串、返回字段到底是什么意思、什么绝对不能说(只读、身份服务端注入、组织级数据范围默认不加、凭证作用域),场景工作流(设备离线、数据不更新、阈值复核、异常交叉验证、故障分诊),以及加工具的服务端规则。 |
+| [`thinglinks-workspace`](./skills/thinglinks-workspace/) | 工作区结构 —— 开源版 monorepo ↔ 商业版独立仓 | **仓库与路径定位。** 工程映射(cloud / web / web-visualize / job / bifromq-plugin / util)、两版差异、治理文件归口、独立**版本线** + `bump-version.sh`、`changelogs/` 每版一文件、Nacos 模板**占位符规则**、永不提交清单、提交风格、**安全基线**(硬性指标检查表)。 |
+| [`thinglinks-ai`](./skills/thinglinks-ai/) | AI 服务 —— MCP 调度与运行时边界 | **用好和造好这个 MCP。** 什么问题选哪个工具、怎么串、返回字段到底是什么意思、什么绝对不能说(只读、身份服务端注入、两版数据范围不同、凭证作用域),场景工作流(设备离线、数据不更新、阈值复核、异常交叉验证、故障分诊),以及加工具的服务端规则。 |
 
 ## 🚀 安装
 
@@ -71,11 +70,10 @@ npx skills add mqttsnet/thinglinks-skills@thinglinks-cloud -g
 
 | Skill | 对应仓库 |
 | --- | --- |
-| `thinglinks-cloud` | 云端业务平台 —— `broker` / `mqs` / `rule` / `link` / `public` / `ai`,以及拆成独立工程的 XXL-Job 调度中心 |
+| `thinglinks-cloud` | 云端业务平台 —— `broker` / `mqs` / `rule` / `link` / `public` / `ai`、`bifromq-plugin/` 里的 BifroMQ 插件,以及拆成独立工程的 XXL-Job 调度中心 |
 | `thinglinks-edge` | 独立边缘产品 —— 现场设备接入、Node-RED 实例、Cloud 对接与维护 |
 | `thinglinks-util` | 框架底座 —— 协议 / 脚本 / 缓存 / 消息 / core |
 | `thinglinks-web` | 前端控制台 —— Vue3 |
-| `bifromq-plugin` | BifroMQ broker 插件 —— `bifromq-plugin/` |
 | `thinglinks-ai` | AI 服务 —— MCP 调度、回答边界,以及 MCP 服务本身 |
 | `thinglinks-workspace` | 不对应单个仓 —— 两条产品线的仓库地图 |
 

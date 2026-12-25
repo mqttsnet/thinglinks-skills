@@ -28,7 +28,7 @@ description: >
 | --- | --- | --- | --- |
 | 微服务后端 | `thinglinks-cloud/` | `thinglinks-cloud-pro-datasource-column` | [`thinglinks-cloud`](../thinglinks-cloud/SKILL.md) |
 | 管理控制台 | `thinglinks-web/` | `thinglinks-web-pro` | [`thinglinks-web`](../thinglinks-web/SKILL.md) |
-| BifroMQ 插件 | `bifromq-plugin/`(与 `thinglinks-cloud/` 并列) | `thinglinks-cloud-pro-datasource-column` 仓内的 `bifromq-plugin/`;原来的独立仓 `bifromq-plugin-pro` 不再提交 | [`bifromq-plugin`](../bifromq-plugin/SKILL.md) |
+| BifroMQ 插件 | `bifromq-plugin/`(与 `thinglinks-cloud/` 并列) | `thinglinks-cloud-pro-datasource-column` 仓内的 `bifromq-plugin/`;原来的独立仓 `bifromq-plugin-pro` 不再提交 | cloud 的 [bifromq/plugin](../thinglinks-cloud/references/bifromq/plugin.md) |
 | 可视化大屏 | `thinglinks-web-visualize/` | `thinglinks-web-pro-visualize` | — |
 | 调度中心(XXL-Job) | `thinglinks-job/` | `thinglinks-job-pro` | cloud 的 [job-scheduling](../thinglinks-cloud/references/system/job-scheduling.md) |
 | 基础框架 | `thinglinks-util/`(1.5.0 起含源码) | `thinglinks-util-pro` | [`thinglinks-util`](../thinglinks-util/SKILL.md) |
@@ -63,7 +63,7 @@ description: >
 两版仍不一致的:
 
 - 服务间签名(`X-Thinglinks-Internal-Auth`)与 Groovy 类型白名单是商业版的实现;开源版靠网络隔离,服务端口只在内网开放。
-- **BifroMQ 版本不同**:商业版 4.0.1(平台插件加守护插件),开源版 3.3.5(四个独立插件),代码、配置、部署和 Kafka 消息都不能互相照抄,见 [`bifromq-plugin`](../bifromq-plugin/SKILL.md)。与之配套的命令回执、连接诊断、运行指标和租户 MQTT 额度也只有商业版有。
+- **BifroMQ**:商业版用 4.0.1(平台插件加守护插件);开源版从 1.5.0 正式版起也用它,在那之前的代码仍是 3.3.5 的四个插件,技能不再覆盖,看对应版本仓内的 README。命令回执、连接诊断、运行指标和租户 MQTT 额度目前只有商业版有。
 - **商业版 1.0.9 从 2026-12-22 起的大批改动还没有同步到开源版**:数据范围、登录规则、OTA 执行、场景联动、数据桥接、视频、协议验签、util 的锁与重试。同名类的行为可能不同,在一版上得出的结论不要直接用到另一版。
 - 其余比较同名文件或看两边 `git log`,不凭版本号推断某个修复在不在。
 

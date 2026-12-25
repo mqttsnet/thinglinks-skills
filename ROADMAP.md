@@ -8,10 +8,9 @@ Each skill documents both editions: the Open Source monorepo ([`thinglinks`](htt
 
 | Skill | Repository |
 | --- | --- |
-| `thinglinks-cloud` | cloud business platform — system foundation / IoT / video (`broker` / `mqs` / `rule` / `link` / `public` / `gateway` / `video` …) and the XXL-Job executors |
+| `thinglinks-cloud` | cloud business platform — system foundation / IoT / video (`broker` / `mqs` / `rule` / `link` / `public` / `gateway` / `video` …), the BifroMQ broker plugins and the XXL-Job executors |
 | `thinglinks-util` | framework foundation — protocol / Groovy / cache / messaging / core / extend-database engines |
 | `thinglinks-web` | frontend console — Vue3 + Vben |
-| `bifromq-plugin` | BifroMQ broker plugins |
 | `thinglinks-ai` | AI service — MCP orchestration, runtime guardrails and the MCP server |
 | `thinglinks-edge` | standalone Edge product — Manager + Node-RED device access |
 | `thinglinks-workspace` | not a single repo — the map of both product lines and the cross-project security baseline |

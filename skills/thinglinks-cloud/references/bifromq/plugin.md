@@ -1,6 +1,10 @@
-# 4.x 插件:认证、访问控制、事件与额度(商业版)
+# BifroMQ 插件:认证、访问控制、事件与额度
 
-> 代码在商业版 cloud 仓的 `bifromq-plugin/`,下面的路径都从这个目录算起。完整资料在仓内,改代码前先读:`bifromq-platform-plugin/README.md`(部署、集群、代码结构)和 `docs/BifroMQ插件与平台接口约定.md`(HTTP 接口、Kafka 消息、指标)。本篇只列关键约束和容易改错的地方。
+> 官网:[BifroMQ 插件](https://thinglinks.mqttsnet.com/develop/extend/bifromq-plugin.md)、[Topic 访问控制](https://thinglinks.mqttsnet.com/develop/mqtt/acl.md)、[消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)。本篇只写官网没有的代码细节。
+
+适用于 BifroMQ 4.0.1:商业版 1.0.9 起,开源版从 1.5.0 正式版起。更早的版本(看 `bifromq-plugin/.thinglinks-product.env` 的 `THINGLINKS_BIFROMQ_VERSION` 是不是 3.3.5)是另一套插件,**本篇不适用**,看对应版本仓内的 README。
+
+> 代码在 `bifromq-plugin/`(商业版在 cloud 仓内,开源版和 `thinglinks-cloud/` 并列),下面的路径都从这个目录算起。完整资料在仓内,改代码前先读:`bifromq-platform-plugin/README.md`(部署、集群、代码结构)和 `docs/BifroMQ插件与平台接口约定.md`(HTTP 接口、Kafka 消息、指标)。本篇只列关键约束和容易改错的地方。
 
 包前缀 `com.mqttsnet.thinglinks.bifromq`。四种 SPI 在同一个插件里实现,共用一份配置和一个 Kafka 连接:
 
@@ -12,6 +16,8 @@
 | `tenant` | `PlatformSettingProvider`、`PlatformResourceThrottler` | 租户参数与额度 |
 | `metrics` | `TenantMetrics`、`NodeLive`、`NodeHealth`、`DisconnectReasons` | 按租户和节点的指标、节点问题判断、断开原因 |
 | `platform` | `PlatformClient` | 平台接口调用,超时 5 秒 |
+
+认证、权限检查、额度、参数和事件入口都在 broker 线程上,只读内存,不加阻塞 I/O。日志不输出完整配置、口令、证书和访问控制规则。
 
 ## 认证
 
@@ -54,8 +60,8 @@
 
 ## 构建
 
-- 只打插件:在 cloud 仓根目录 `mvn -f bifromq-plugin/pom.xml clean package`,一次打出两个 ZIP;直接构建 cloud 也会带上插件。没有生成 `META-INF/extensions.idx` 时构建失败。有 JUnit 用例。
-- 发版号要和 cloud 一致,用 cloud 仓根目录的 `scripts/bump-version.sh` 改;插件自己的 `scripts/product-config.sh` 改 BifroMQ 版本,`set-bifromq-version` 只接受 4.x。
+- 只打插件:在仓库根目录 `mvn -f bifromq-plugin/pom.xml clean package`,一次打出两个 ZIP;商业版直接构建 cloud 也会带上插件。没有生成 `META-INF/extensions.idx` 时构建失败。有 JUnit 用例。
+- 发版号要和 cloud 一致,用仓库根目录的 `scripts/bump-version.sh` 改;插件自己的 `scripts/product-config.sh` 改 BifroMQ 版本,`set-bifromq-version` 只接受 4.x。
 - 不依赖 `thinglinks-util`:清单里的 `THINGLINKS_UTIL_VERSION` 只供多仓统一升级时核对。`MqttAclMatcher` 的判断逻辑因此在 util 和插件各有一份。
 - 日志用插件自己的 `logback.xml`,写到日志目录的 `thinglinks/plugin.log`;BifroMQ 自身用 log4j2(`deploy/log4j2.xml`)。
 
