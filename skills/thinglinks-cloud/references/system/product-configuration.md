@@ -21,13 +21,14 @@ Cloud 根目录的清单是产品身份、版本、发行与授权的**唯一写
 - 根 `pom.xml` 的组件 `artifactId` 和名称;
 - `thinglinks-dependencies-parent/pom.xml` 的 Cloud 版本与 Util 依赖版本;
 - `thinglinks-sdk/pom.xml` 的版本与 `thinglinks.license.root`(开源版指向 `${maven.multiModuleProjectDirectory}/..`,靠 Cloud 根的 `.mvn/` 固定);
-- 上述 POM 的许可块(依赖父 POM 和 SDK POM 必须声明);
+- 商业版 `bifromq-plugin/pom.xml` 的 `<revision>`,和 Cloud 同一个版本号;
+- 上述 POM 的许可块(依赖父 POM、SDK POM 和商业版的插件 POM 必须声明);
 - Nacos `common.yml` 的 Swagger `license` / `licenseUrl`。
 
 ```bash
 ./scripts/product-config.sh check                              # 只读;无 .git 的源码归档也能跑
 ./scripts/bump-version.sh <version>                             # 商业版发版号:插件和 cloud 一起改
-./scripts/product-config.sh set-component-version <version>    # 开源版由根脚本调用;商业版单独执行会因插件版本不同而失败
+./scripts/product-config.sh set-component-version <version>    # 商业版和上一条效果相同;开源版由根脚本调用
 ./scripts/product-config.sh set-util-version <version>         # 先在 util 安装/发布
 ./scripts/product-config.sh render                             # 手改其他字段后
 ```
@@ -60,4 +61,4 @@ Kafka 关掉自动建主题时,商业版 1.0.9 要先建新增的 `mqtt.downlink
 
 `src/main/filters/config-*.properties` 的 `nacos.namespace`、`seata.namespace` 留空,环境变量优先。部署变量与 compose 差异见 [`../build-run.md`](../build-run.md)。
 
-> 📌 **最后核对**:2026-12-25,商业版 `e791790da`(1.0.9)与开源版 `fa656ad7`(1.5.0),`product-config.sh` 两版逐字相同;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `e791790da`(1.0.9)与开源版 `fa656ad7`(1.5.0),`product-config.sh` 对照商业版 `550b39fd4`(多了插件版本的渲染与检查);官网比对 2026-12-22。
