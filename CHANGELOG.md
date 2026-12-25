@@ -4,6 +4,11 @@ Notable changes to the ThingLinks skills. Format loosely follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-12-25
+
+### Added
+- `thinglinks-web`: `references/ui-design.md` — the default UI rules for the Web and Edge consoles when the user names no style: shared look, per-product tokens, layout, components, the four page states, motion and accessibility, and a finish checklist. Values come from the styles both consoles already use, with low-contrast text and mixed corner radii corrected. `thinglinks-edge` and the shared coding rules link to it.
+
 ## [0.2.2] — 2026-12-24
 
 ### Changed
