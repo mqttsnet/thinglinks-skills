@@ -5,7 +5,7 @@
 ## 规则补充
 
 - 路径前缀的访问规则见官网。`@HttpExchange("/inner/xxx")` 与 controller `@RequestMapping` 成对(开源版 1.4.x 及以前是 `@FeignClient(path=…)`,见 `../system/service-rpc.md`)。
-- 免登录接口保留在 `anyUser` / `anyTenant` 时,返回内容按公开视图裁剪(例:商业版开放平台门户只返回 `SopDocAppWebsiteVO`,开源版 view 公开分享只返回 `PublishedProjectResultVO`;商业版大屏没有免登录接口)。
+- 免登录接口保留在 `anyUser` / `anyTenant` 时,返回内容按公开视图裁剪(例:商业版开放平台门户只返回 `SopDocAppWebsiteVO`,开源版 view 公开分享只返回 `PublishedProjectResultVO`;商业版大屏分享 `/view/anyUser/projectShare` 去掉了请求头、Cookie 和设备标识)。
   需要身份的接口改成普通接口 + 资源权限(例:物联卡运营商接口现为 `/card/cardSimOpen/`,要 `card:sim:cardSimInfo:carrierQuery|carrierOperate`)。
 
 ## 身份请求头只来自网关或内部服务

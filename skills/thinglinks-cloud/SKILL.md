@@ -9,7 +9,7 @@ description: >
   (GB28181, ONVIF, RTSP, JT/T 1078, ZLMediaKit). Gives class locators, log anchors, edition
   differences and known defects that the official docs do not cover.
   Trigger on 规则脚本, 设备上行/下行, 数据不入库, 命令没响应, 物模型/版本发布/灰度, 场景联动不触发, 告警没收到,
-  数据桥接, BifroMQ 插件/部署/集群/升级, 设备认证被拒/服务不可用, ACL 不生效, 命令回执, 租户额度, 接口 403/401, 多租户串库, 数据范围/看不到数据, 服务间调用, 定时任务没跑, 开放平台验签, 国标注册不上/没画面/录像.
+  数据桥接, BifroMQ 插件/部署/集群/升级, 设备认证被拒/服务不可用, ACL 不生效, 命令回执, 租户额度, 接口 403/401, 多租户串库, 数据范围/看不到数据, 服务间调用, 定时任务没跑, API Key, 大屏分享, 物联卡同步, 开放平台验签, 国标注册不上/没画面/录像.
   Field devices behind ThingLinks Edge belong to thinglinks-edge.
 ---
 
@@ -38,7 +38,7 @@ description: >
 ## 主链路
 
 - **上行**:设备 → BifroMQ 插件 → Kafka → `*KafkaInboundConsumer` → `BusPipelineDispatcher` → `DevicePublishProcessor` → 规则脚本 `InboundScriptTransformer` → `TopicHandlerFactory` → handler → `DeviceDataProcessingService` 落库与影子。
-- **下行**:业务层(商业版统一走 `DeviceDownlinkSender`)→ `DeviceDownlinkFacade.dispatch` → 选 MQTT / WebSocket 发送。子设备命令发给父网关;开源版的 OTA 不走这个 Facade。
+- **下行**:业务层(商业版统一走 `DeviceDownlinkSender`)→ `DeviceDownlinkFacade.dispatch` → 选 MQTT / WebSocket / HTTP(商业版)发送。子设备命令发给父网关;开源版的 OTA 不走这个 Facade。
 - **请求**:网关校验会话、重建身份头 → 服务只信网关的头 → 按租户切库。
 - **视频**是独立平台,不走设备消息总线。
 
@@ -74,13 +74,13 @@ description: >
 | File | Content | When to read |
 | --- | --- | --- |
 | [uplink-pipeline.md](references/iot/uplink-pipeline.md) | 上行类链路、失败语义、丢消息、`TopicHandler` 与扩展点 | 上行丢数据,写私有 topic 处理器 |
-| [device-access.md](references/iot/device-access.md) | 鉴权接口与共享密钥、限频、凭证来源、上行归属校验 | 设备连不上,接鉴权 |
+| [device-access.md](references/iot/device-access.md) | 鉴权接口与共享密钥、限频、设备 HTTP 接入、凭证来源、上行归属校验 | 设备连不上,接鉴权,用 HTTP 接设备 |
 | [protocol-envelope.md](references/iot/protocol-envelope.md) | 信封编解码与序列化陷阱 | 拼信封,验签或类型转换报错 |
 | [downlink-command.md](references/iot/downlink-command.md) | 下行 Facade 与选通道、子设备接收方、命令状态与回执 | 命令下发改造或排障 |
 | [ws-downlink-broadcast.md](references/iot/ws-downlink-broadcast.md) | WebSocket 会话、多节点定向投递、Redis 键 | WS 设备下行收不到 |
-| [rule-script.md](references/iot/rule-script.md) | 执行链路、版本匹配、丢弃与透传、失败日志、保存与调试权限 | 脚本不生效或报错 |
+| [rule-script.md](references/iot/rule-script.md) | 执行链路、版本匹配、下行转换、丢弃与透传、失败日志、保存与调试权限 | 脚本不生效或报错 |
 | [scene-linkage.md](references/iot/scene-linkage.md) | 触发索引与缓存、条件求值、五道闸代码点、开源版差异 | 联动不触发,改规则引擎 |
-| [rule-alarm.md](references/iot/rule-alarm.md) | 告警表与类、动作内部、变量打底、发送失败 | 告警没收到,改渠道或模板 |
+| [rule-alarm.md](references/iot/rule-alarm.md) | 告警表与类、动作内部、WebHook、变量打底、发送失败 | 告警没收到,改渠道或模板 |
 | [data-bridge.md](references/iot/data-bridge.md) | 匹配链、重试队列与熔断、连接缓存、入站验签、轨迹 | 桥接或订阅源不生效 |
 | [thing-model.md](references/iot/thing-model.md) | 脚本产出类型、服务端校验、建表字节上限 | 改物模型校验,建表失败 |
 | [product-version-publish.md](references/iot/product-version-publish.md) | 发布编排顺序、改绑、灰度指针、重试 | 发布卡住,改发布策略 |
@@ -91,7 +91,7 @@ description: >
 | [acl-topic-match.md](references/iot/acl-topic-match.md) | ACL 判断顺序、IP 白名单、两版差异 | ACL 拒绝,主题模式不命中 |
 | [device-product-admin.md](references/iot/device-product-admin.md) | CA 与设备证书、断开设备、分组、导入、产品 Topic、看板 | 管理面功能二开 |
 | [rule-plugin.md](references/iot/rule-plugin.md) | 插件引擎、安装链路、删除路径 | 插件安装失败 |
-| [card.md](references/iot/card.md) | 物联卡运营商调用链与接口权限 | 改物联卡,对接运营商 |
+| [card.md](references/iot/card.md) | 物联卡同步、停复机、关联设备、运营商调用链 | 改物联卡,对接运营商 |
 | [edge-integration.md](references/iot/edge-integration.md) | 经 Edge 上云的身份、归属与回执 | 云边状态或回执不一致 |
 | [troubleshooting.md](references/iot/troubleshooting.md) | 上行各关日志锚点、错误对照、测试与校验端点 | 上行无数据,要造数或验证落库 |
 
@@ -106,12 +106,13 @@ description: >
 
 | File | Content | When to read |
 | --- | --- | --- |
-| [gateway.md](references/system/gateway.md) | 过滤器顺序、鉴权判定、来源地址、灰度、actuator | 401 / 403 / 503,改网关 |
+| [gateway.md](references/system/gateway.md) | 过滤器顺序、鉴权判定、API Key、来源地址、灰度、actuator | 401 / 403 / 503,改网关 |
 | [auth.md](references/system/auth.md) | 令牌签发、登录规则、会话版本、**数据范围**、运营权限 | 改登录,会话不失效,加业务表或接口,看不到数据 |
 | [multi-tenant.md](references/system/multi-tenant.md) | 切库链路、连接池建立与恢复、`@TenantLine`、建表脚本 | 切错库,加租户表 |
 | [service-rpc.md](references/system/service-rpc.md) | facade 双实现、`@Lazy`、`R.timeout`、签名、1.4.x Feign | 加或排查服务间调用 |
 | [platform-admin.md](references/system/platform-admin.md) | 企业开通与状态、危险接口、消息链路、文件 | 改 system / base |
 | [open-platform.md](references/system/open-platform.md) | 开放网关链路、缓存刷新、密钥接口、回调 | 做开放接口,查 ISV 问题 |
+| [view.md](references/system/view.md) | 大屏发布副本、平台数据、免登录分享 | 改大屏后端,分享打不开 |
 | [job-scheduling.md](references/system/job-scheduling.md) | 执行器分工、示例任务风险、排查 | 任务没跑,加任务 |
 | [ai-mcp-service.md](references/system/ai-mcp-service.md) | MCP 凭证过滤、下游端点归属、数据权限 | 为 MCP 改平台侧 |
 | [product-configuration.md](references/system/product-configuration.md) | 产品清单、渲染、跨版本同步、MQ 路由 | 改版本号或授权 |
@@ -137,4 +138,4 @@ description: >
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);各篇页脚写明各自核对的部分。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);各篇页脚写明各自核对的部分。

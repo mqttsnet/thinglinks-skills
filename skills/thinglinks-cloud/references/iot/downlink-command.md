@@ -13,9 +13,10 @@
 | `DeviceDownlinkController` → `DeviceDownlinkDispatchService` | broker-biz `broker.downlink`,选 `DownlinkChannelSender`;异常收进 `R.fail` |
 | `MqttDownlinkSender` / `WebSocketDownlinkSender` / `TcpDownlinkSender`(占位,返回失败) | MQTT 走 BifroMQ `/pub`;WS 见 [ws-downlink-broadcast.md](ws-downlink-broadcast.md) |
 
-- **选通道**:商业版先看设备有没有 WebSocket 会话,有就走 WebSocket,没有再按 `protocolType`;为空走 MQTT,没有通道的协议(如 HTTP)返回失败。开源版 1.5.0 只按 `protocolType`,空 / 未知都兜底 MQTT。
+- **选通道**:商业版先看设备有没有 WebSocket 会话,有就走 WebSocket,没有再按 `protocolType`;为空走 MQTT,没有通道的协议(如 TCP)返回失败。HTTP 走 `HttpDownlinkSender`:存进 Redis 等设备来取,一台最多存 100 条,满了就返回失败。设备取走时回执 `PUSHED`,状态仍是 1,不表示已执行。开源版 1.5.0 只按 `protocolType`,空 / 未知都兜底 MQTT。
 - `protocolType` 由 `LinkCacheDataHelper.resolveProtocolType(产品, 绑定版本)` 推出(先版本快照,后产品缓存)。
 - MQTT sender 缺省 `clientType=web`、`expirySeconds=3600`。`forceBase64Decode` 为空时,商业版按原文发,开源版自动探测;二进制要显式传 `true`。
+- **下行转换(商业版)**:选定通道后、发送前,`OutboundScriptTransformer` 按产品绑定的下行脚本改写主题和报文,平台应答也会过。脚本出错或返回 `[drop: true]` 就不发,原因写进下发结果,见 [rule-script.md](rule-script.md)。
 - mqs 应答 handler 不落指令记录,也不看派发结果。
 
 ## 命令业务层细节
@@ -58,4 +59,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

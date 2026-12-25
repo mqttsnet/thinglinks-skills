@@ -22,7 +22,8 @@ bus 代码在 `thinglinks-mqs/thinglinks-mqs-biz-bus`,SPI 在 `thinglinks-mqs-en
 - 商业版的 MQTT 分两个消费者,消费组相同:`MqttKafkaInboundConsumer` 只管设备数据(线程池 `mqsMqttExecutor`,128 个线程),`MqttStatusKafkaInboundConsumer` 管上下线、订阅和心跳(`mqsMqttStatusExecutor`,32 个线程),大量重连不会拖慢数据。不要另起消费组,否则会从头消费历史消息。
 - 商业版更新在线状态失败会存进 Redis,每 10 秒重试(`DeviceConnectStatusSyncer`);没有 clientId 的发布事件是平台自己经 `/pub` 发的,由 `PlatformPublishInterceptor` 丢掉。
 - `bus/inbound/kafka/audit/*AuditConsumer` 只打日志,商业版的 BifroMQ 4.x 插件不再产生这几类消息;商业版另有 `bus/inbound/kafka/broker/`,处理命令回执、连接诊断、运行指标。
-- 路由没注册看日志 `[bus.route.miss]`。TCP 只有 mqs 消费侧。
+- 路由没注册看日志 `[bus.route.miss]`。TCP 只有 mqs 消费侧;商业版的 HTTP 走 `HttpKafkaInboundConsumer`。
+- 不直接接入的设备由平台代报(商业版):`DeviceReportFacade.reportEvent`(mqs `/inner/deviceReport/reportEvent`)只收上线、下线、告警,按 TCP 设备走同一条链,更新在线状态、记动作、触发规则。
 
 ## 失败语义与两个坑
 
@@ -68,4 +69,4 @@ bus 代码在 `thinglinks-mqs/thinglinks-mqs-biz-bus`,SPI 在 `thinglinks-mqs-en
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `e791790da`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

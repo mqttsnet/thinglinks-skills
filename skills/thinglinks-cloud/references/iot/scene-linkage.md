@@ -38,6 +38,7 @@ rule ─┬ CID_THINGLINKS_DEVICE_EVENT_BRIDGE        → BridgeDeviceEventConsu
 - **三值**:条件结果是 TRUE / FALSE / UNKNOWN。取不到值、持续时长没满是 UNKNOWN;它和防抖没攒够一样,既不触发也不算恢复。
 - **取值**(`PropertyValueResolver`):先看本次上报,没有再取快照(`DeviceLatestSnapshotService`,按属性合并,24 小时没报就作废)。分开上报的多属性「与」能成立;快照只在有属性或定时规则引用这台设备(或全部设备)时才写,新规则要等每个属性各报一次。
 - 数值统一按 `BigDecimal` 比较;「介于 / 不介于」必须有上下限两个值,缺一个恒不成立。
+- 设备动作 `ALARM`(设备告警,商业版)来自关联的摄像机,见 [video.md](../video/video.md)。
 - 设备动作取本次事件的动作;条件指定的是另一台设备时才读动作池。「设备离线」不包含被新连接顶掉的 `KICKED`。
 - 保存与启用校验:`RuleConditionCompletenessChecker`(填写完整)、`RuleConditionThingModelValidator`(属性存在、阈值合法且在量程内;拿不到物模型放行)、`DeviceReferenceGuard`(引用的设备和告警规则在当前员工的数据范围内)。新建规则只能是停用,配好条件和动作再启用。
 - 取值方向相反:`rule.status` 1 = 启用;`rule_condition.status` 和 `anti_shake` 是 **0 = 启用**。
@@ -92,4 +93,4 @@ rule ─┬ CID_THINGLINKS_DEVICE_EVENT_BRIDGE        → BridgeDeviceEventConsu
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

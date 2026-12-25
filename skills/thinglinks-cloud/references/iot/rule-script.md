@@ -1,4 +1,4 @@
-# 规则脚本(设备上行前置转换 · Groovy)
+# 规则脚本(设备报文转换 · Groovy)
 
 > 官网:[脚本开发](https://thinglinks.mqttsnet.com/develop/rule-script.md)、[示例集](https://thinglinks.mqttsnet.com/develop/rule-script-examples.md)、[控制台操作与排查](https://thinglinks.mqttsnet.com/guide/rule-script.md)。本篇只写官网没有的代码细节。
 
@@ -15,6 +15,12 @@
 - 返回值不是 `[topic, payload]` 结构时整个当 payload;null、空串或 `payload` 为空 = 原样处理。
 - 商业版返回 `[drop: true]` = **丢弃**,不解析入库(`ScriptOutcomeEnum`);RAW 事件照发,桥接和设备动作触发仍会收到。开源版不支持,会当成报文。
 - `GET /groovyScript/execStat/{id}`:商业版分版本计数,带 `recentRuns`(最近 20 次运行的结果、错误、日志,抽样)和 `lastMiss`(该产品最近一次没命中的原因:停用 / 渠道 / 版本 / 主题),留 7 天,调试不计入。开源版只有次数,不分版本。
+
+## 下行转换与 HTTP 渠道(商业版)
+
+- `scriptType`:`topicInboundTransform` 上行,`topicOutboundTransform` 下行;渠道 `mqtt` / `webSocket` / `http`。上下行的脚本查找共用 link-biz 的 `TransformScriptFinder`,变量共用 `ScriptBindingAssembler`。
+- 下行脚本的 `originTopic` / `originBody` 是平台原来要发的内容。返回 `[topic, payload]` 发文本;`[topic, payloadHex]` 发二进制,只有 MQTT 支持;空 = 原样发;`[drop: true]` = 不发。
+- **出错时和上行相反**:上行出错按原样处理,下行出错就不发送,命令记失败。下行只按设备绑定版本和「所有版本」找,没绑定版本时不会回退到稳定版。
 
 ## 官网没写的坑
 
@@ -48,4 +54,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。开源版沙箱规则未复核。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。开源版沙箱规则未复核。

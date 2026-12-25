@@ -27,6 +27,13 @@
 `IgnoreProperties`(`thinglinks.ignore`)标了 `@RefreshScope`。个人中心 MCP 凭证接口 `/system/defMcpCredential/**` 只要求登录(归属由服务端校验):商业版写死在这个类里,开源版在 `common.yml` 的 `anyone` 按方法列出。
 新名单两种形态都要写:`/*/xxx/**` 与 `/xxx/**`。
 
+**API Key(商业版)**:其他系统带 `Authorization: Bearer tl_api_…` 调管理接口,不用登录。
+
+- 由 `McpCredentialFilter` 识别(MCP 路径只认 `tl_mcp_`,其他路径只认 `tl_api_`),`AuthenticationSaInterceptor.prepareApiKey` 鉴权,权限和数据范围等于创建人的账号。
+- **只能调登记了权限的接口**:`anyone` 名单和敏感路由一律 403「API Key 不能调用这个接口」。免登录接口照常能调,但不带身份。
+- 无效、停用、过期返回 401、`code 115001004`。操作日志里 `ClientId` = `apiKey`。
+- 和 MCP 凭证同表 `def_mcp_credential`(`credential_type` 1 MCP / 2 API Key),在个人中心管理。
+
 ## 接口权限表(`ResourceApiLocalCache`)
 
 - 来源 `DefResourceFacade.listAllApi()` = `DefResourceApiMapper.findAllApi`,键 `URI###METHOD`;资源停用时权限码置空。
@@ -68,4 +75,4 @@
 | 直连服务端口 403「请通过网关访问」 | 商业版预期行为,见 `../security/internal-api-governance.md` |
 | 改了 Nacos 后全部 404 | 见「路由」的 `never-refreshable` |
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

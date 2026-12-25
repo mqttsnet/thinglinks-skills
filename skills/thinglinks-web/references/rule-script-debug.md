@@ -15,7 +15,7 @@
 | `runCompile` / `execStat` | `POST runDirectCompile` / `GET execStat/{id}` |
 | `capability`(商业版) | `GET capability` → `{ canPublish, debugEnabled }` |
 
-- 字段:`scriptType`(固定 `topicInboundTransform`)、`channelCode`(mqtt / webSocket)、`productIdentification`、`topicPattern`、`objectVersion`(商业版 `all` = 所有版本,常量 `ALL_VERSIONS`)、`enable`、`scriptContent`、`extendParams`、`remark`。
+- 字段:`scriptType`(开源版固定 `topicInboundTransform`;商业版表单可选,另有下行 `topicOutboundTransform`)、`channelCode`(mqtt / webSocket,商业版另有 http)、`productIdentification`、`topicPattern`、`objectVersion`(商业版 `all` = 所有版本,常量 `ALL_VERSIONS`)、`enable`、`scriptContent`、`extendParams`、`remark`。
 - 商业版 `execStat` 分 `success / passthrough / dropped / fail`,带 `recentRuns`、`lastMiss`,详情页据此显示运行记录和没有执行的原因;含义见 cloud [rule-script.md](../../thinglinks-cloud/references/iot/rule-script.md)。
 - 页面的「复制」只是 `ActionEnum.COPY` 打开 `Edit.vue` 预填,走 `save` 入库。`Api.Copy` 没带表单 Content-Type,要调它先加 `FORM_URLENCODED`。
 

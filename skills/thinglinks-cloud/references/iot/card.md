@@ -2,7 +2,7 @@
 
 > 官网:[物联卡](https://thinglinks.mqttsnet.com/guide/iot-card.md)。本篇只写官网没有的代码细节。
 
-服务 `thinglinks-card-server`,端口 18794,网关 `/card`。卡服务与设备链路无关:`CardFacade` 是空接口,`card_sim_device`(卡 ↔ 设备)只有本服务 CRUD 读写、不校验设备、控制台没有页面;没有任何定时任务。用量 / 状态不回写卡表。
+服务 `thinglinks-card-server`,端口 18794,网关 `/card`。开源版 1.5.0 的卡服务与设备链路无关:`card_sim_device` 只有 CRUD、不校验设备、没有页面;没有定时任务,用量 / 状态不回写卡表。商业版见下一节。
 
 ## 表与接口
 
@@ -10,6 +10,15 @@
 - `card_channel_info_config`(渠道赋能):商业版 1.0.9 按渠道 + 请求码覆盖接口地址,只接受 HTTPS;开源版 1.5.0 只是台账,调用时不读。
 - `card_sim_info`:状态 1 待激活 / 2 已激活 / 3 停机;`iccid` / 卡号没有唯一约束(查到多条取第一条)。
 - REST `/cardChannelInfo`、`/cardChannelInfoConfig`、`/cardSimInfo`、`/cardSimDevice`。商业版 1.0.9 默认全员可看,修改、删除按数据范围检查。
+
+## 同步、停复机与关联设备(商业版)
+
+入口 `CardSimOperatorServiceImpl`,**只支持移动**(`AbstractCard.syncSupported`),其他运营商报「该运营商暂不支持此操作」。
+
+- **同步**:`POST /cardSimInfo/syncCardSimInfo/{id}` 立即同步;XXL-Job `syncSimCardJobHandler`(iot-executor,每 10 分钟)自动同步,同一张卡最多一小时一次,每家企业每轮最多 500 张,一个渠道连续失败 5 次本轮就跳过。
+- 写回状态、在线、IP、流量(MB)和 `gain_time`。可测试、库存、预销户等状态平台没有对应值,保持原样(日志「没有对应的值」);没有套餐或用流量池时只有已用量,总量和余量不更新。
+- **停复机**:`PUT /cardSimInfo/changeCardService/{id}` 只表示运营商已受理,`status` 要到下次同步才变。
+- **关联设备**:`PUT /cardSimInfo/bindDevice`,一张卡只关联一台设备,一台设备可以有多张卡;`GET /cardSimInfo/listByDevice/{设备标识}` 用设备详情的权限。
 
 ## 调用链
 
@@ -45,4 +54,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

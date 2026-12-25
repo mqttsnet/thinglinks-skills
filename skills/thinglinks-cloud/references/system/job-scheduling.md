@@ -7,7 +7,7 @@
 
 ## 两版的任务差异
 
-- 商业版 1.0.9 新增:`deviceActionCleanupJobHandler`(留 90 天)、`connectionDiagnosticCleanupJobHandler`(留 30 天)、`commandReceiptTimeoutJobHandler`(每分钟)、`bridgeHealthCheckJobHandler`。
+- 商业版 1.0.9 新增:`deviceActionCleanupJobHandler`(留 90 天)、`connectionDiagnosticCleanupJobHandler`(留 30 天)、`commandReceiptTimeoutJobHandler`(每分钟)、`bridgeHealthCheckJobHandler`、`syncSimCardJobHandler`(每 10 分钟)。
 - 开源版 1.5.0 有代码但基线没建、要自己加的:`retryRecordFileUploadJobHandler`、`refreshDeviceSubscriptionJobHandler`、`sceneExecutionLogCleanupJobHandler`、`bridgeTraceCleanupJobHandler`。不建时失败的录像不补传、国标订阅到期不续、日志不清理。
 - OTA 任务商业版每分钟一次,改慢会降低升级速率(见 `../iot/ota.md`);开源版 5 分钟一次。
 - 启停:开源版基线全部停止;商业版 1.0.9 除示例任务外全部启动,多数用「故障转移」路由。
@@ -32,4 +32,4 @@
 XXL-RPC 端口(18901 / 18911)不经过服务间签名;执行器 HTTP 端口(18900 / 18910)商业版只收签名请求。
 新写的 JobHandler 经 `*-cloud-impl` 调平台服务才会自动带签名。
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9,调度中心 `dc69490`)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9,调度中心 `dc69490`)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

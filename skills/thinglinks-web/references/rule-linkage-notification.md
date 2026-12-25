@@ -32,7 +32,7 @@
 
 - `notificationTemplates/`:`types.ts`(渠道编号)、各渠道模板、`index.ts`(预设)、`variables.ts`(兜底变量)、`notificationConfig.mjs`(校验)。新增渠道还要改 `DEFAULT_CHANNELS`、三语文案和测试,模板正文不要散落在组件里。
 - 接收人类型 `PHONE / EMPLOYEE / ALL`;`template.recipients` 非空时覆盖全局 `recipients`。开源版选员工只能填 ID。
-- 校验只走 `getNotificationValidationErrorKey`,只查启用渠道:至少一个渠道;站内信须有 `EMPLOYEE`(商业版渠道自己设了接收人时可不选);机器人渠道未开 `atAll` 时须有 `PHONE` 或 `ALL`;标题和内容非空白。不要在「下一步」「提交」各写一套。
+- 校验只走 `getNotificationValidationErrorKey`,只查启用渠道:至少一个渠道;站内信须有 `EMPLOYEE`(商业版渠道自己设了接收人时可不选);机器人渠道未开 `atAll` 时须有 `PHONE` 或 `ALL`;商业版的 WebHook(`channelType` 4)不要接收人;标题和内容非空白。不要在「下一步」「提交」各写一套。
 - 预设存 `titleTemplateKey / contentTemplateKey`,取语言包原始消息,`${alarm.name}` 一类占位符不能交给 i18n 插值。
 - 变量取 `GET /rule/ruleNotification/variables`,失败或空用兜底;未知编码展示服务端文案;插入用服务端的 `placeholder`,不从 label 反推。
 - 预览 `POST /rule/ruleNotification/preview`(`alarmIdentification, recipients, channelTemplates, sampleVariables?`,样例值来自 `save.vue` 的 `provide('linkagePreviewSource')`),结果按 `channels[].channelType` 匹配;失败要清空旧预览。

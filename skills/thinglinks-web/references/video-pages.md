@@ -43,7 +43,7 @@
 
 - 云台 `device/ptz.ts` 的 `/ptz/control` 收 **JSON 体**(`data`),direction / stop / 预置位收 query;传错只看到 400。
 - ZLM 媒体节点**必须开 `autoConfig`**(Hook 凭据靠自动下发激活),表单用 `dynamicRules` 拦截。
-- **密钥不回显(商业版)**:详情只有 `*Configured`,编辑时留空 = 不改。`testConnection` 用 POST,编辑时传 `id`、密钥可空;改了地址或端口必须重填。
+- **密钥不回显(商业版)**:详情只有 `*Configured`,编辑时留空 = 不改。`testConnection` 用 POST,编辑时传 `id`、密钥可空,返回逐项结果,由 `media/server/CheckResult.vue` 显示;改了地址或端口必须重填。
 - 启用状态下拉框的值是字符串,`Boolean('false')` 是 true,要用 `String(v) === 'true'`。
 - JT1078 设备标识是终端手机号,要填通道数。RTSP 填了回放模板(`streamSourcePlaybackTemplate` → `protocolConfig.streamSource.playbackUrlTemplate`)才算支持设备侧回放;**清空模板要发空串**,省略字段后端当不修改。
 - 录像排程组件 `VideoRecordScheduleRule`(`components/Form/src/components/Video/RecordScheduleRuleEditor.vue`)。

@@ -21,9 +21,10 @@ ParamExecutorImpl → ApiValidator.validate → RouteInterceptor → RouteServic
 - `@DubboService` **不要设 group / version**(泛化调用不带);签名固定 `(XxxRequest, OpenContext)`。模块 README 示例里的 `bizCode` 属性并不存在。
 - openapi 依赖的 `ByNorthbound` 端点出参被外部集成钉住;同后缀还有 MCP 专用端点,区分方法见 `ai-mcp-service.md`。
 - 注册:`SopAutoConfiguration` 扫描 → Dubbo `ApiRegisterService.register`;`ApiRegisterServiceImpl.doReg` 每次覆盖 `is_permission`、`is_need_token`(开源版还覆盖 `status`)。
-- 现有北向接口(商业版 19 个,开源版 18 个)都没写 `permission = true`,启用的 ISV 默认可调,数据按 ISV 绑定的租户隔离;要按 ISV 授权就写上它。ISV 没有租户时 openapi 直接报错。
+- 现有北向接口(商业版 23 个,开源版 18 个)都没写 `permission = true`,启用的 ISV 默认可调,数据按 ISV 绑定的租户隔离;要按 ISV 授权就写上它。ISV 没有租户时 openapi 直接报错。
 - 商业版的设备接口:`dataReport` 逐台返回结果,只收已激活的设备(开源版 1.5.0 只返回成功,不写数据);`queryShadow` 同时给 `startTime`、`endTime`(19 位纳秒)才返回明细 `services[].records`,`recordsTruncated` 为 true 要缩短时间段;`create` 用证书认证时 `authMode=1` 加 `certSerialNumber`。
-- SDK:`thinglinks-simple-sdk` 的根包 `PayTradeWapPay*`、`DemoFile*`、`GetBaseEmployee*` 是样例;`method` 拼错到运行期才报。`src/test` 的用法示例读 `THINGLINKS_SDK_TEST_URL` / `_APP_ID` / `_PRIVATE_KEY` / `_PLATFORM_PUBLIC_KEY`。
+- 商业版另有 `device.page`(每页最多 100,按创建时间倒序,同步期间新增设备会让后面的页重复)、`device.queryHistory`(最长 31 天,默认按窗口聚合,`raw=true` 返回每次上报)、`device.addSubDevice`(同一 `nodeId` 重复添加返回已有设备)、`alarm.page`、`ota.listPendingConfirmations`;名称前缀都是 `iot.northbound.`。`page` 超出总页数时返回空,不会回到第一页。
+- SDK 商业版支持 Java 8 及以上,改它时不要用新语法;`thinglinks-simple-sdk` 的根包 `PayTradeWapPay*`、`DemoFile*`、`GetBaseEmployee*` 是样例;`method` 拼错到运行期才报。`src/test` 的用法示例读 `THINGLINKS_SDK_TEST_URL` / `_APP_ID` / `_PRIVATE_KEY` / `_PLATFORM_PUBLIC_KEY`。
 
 企业自助申请的接口顺序是 `open/applyFor` → `open/submit` → 平台 `examine`(`/sopadmin/sopIsvInfo`)。商业版只有未提交、被退回的能提交,审核中的能审核;已有密钥的沿用原密钥。
 
@@ -60,4 +61,4 @@ sop-admin 事务提交后 `ChangeApiListener` → `@DubboReference RefreshServic
 | 刚授权仍 `isv.route-no-permissions`,刚启用 / 续期仍报禁用或过期 | 上面的缓存刷新 |
 | 写类接口重复执行 | 泛化调用没设 `retries`,超时可能按 Dubbo 默认重试(未核对默认值),接口自己做幂等 |
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

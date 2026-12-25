@@ -60,8 +60,8 @@
 
 iot-executor `LinkJob` 按租户在进程内调 `LinkJobHandlerFacade`,同样的操作也有内部接口(见 [../system/job-scheduling.md](../system/job-scheduling.md)):`/inner/cache/{refreshDeviceCache,refreshProductCache,refreshProductModelCache,retryProductVersionPublish}`、`/inner/deviceSync/syncDeviceConnectionStatus`。
 
-连接状态校正(`DeviceSyncInnerServiceImpl`)只处理 `ACTIVATED` / `LOCKED` 的普通和网关设备,**子设备不参与**;查询异常算不确定,不改库。商业版校正 MQTT 和 WebSocket,开源版 1.5.0 只有 MQTT;TCP / HTTP 是空实现。在线状态不对先看日志 `[设备状态同步-...]`。
+连接状态校正(`DeviceSyncInnerServiceImpl`)只处理 `ACTIVATED` / `LOCKED` 的普通和网关设备,**子设备不参与**;查询异常算不确定,不改库。商业版校正 MQTT、WebSocket 和 HTTP(按最近的请求),开源版 1.5.0 只有 MQTT;TCP 是空实现。在线状态不对先看日志 `[设备状态同步-...]`。
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

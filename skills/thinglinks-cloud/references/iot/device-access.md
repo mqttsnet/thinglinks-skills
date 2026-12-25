@@ -28,10 +28,23 @@
 
 - 查设备缓存 → `authMode` 一致 → 状态不在 `DISCONNECTION_STATE_COLLECTION`(未激活 / 已锁定)→ 账号密码 → SSL 时验证书 → 商业版再查租户是否停用、到期。
 - HTTP:通过 200、不通过 403、不支持的 `protocolType` 400、异常 500。插件要 `certificationResult=true`。
-- 商业版的 403 带 `reason`:`BAD_CREDENTIALS` / `TENANT_DISABLED` / `TENANT_EXPIRED`(`DeviceAuthRejectReasonEnum`,名称不能改)。**平台自己出错必须抛出去返回 500,不能返回 403**:设备收到「密码错误」可能不再重试。
+- 商业版的 403 带 `reason`:`BAD_CREDENTIALS` / `TENANT_DISABLED` / `TENANT_EXPIRED`,HTTP 接入另有 `PROTOCOL_MISMATCH`(`DeviceAuthRejectReasonEnum`,名称不能改)。MQTT、WebSocket、HTTP 共用 `DeviceConnectionAuthenticator`。**平台自己出错必须抛出去返回 500,不能返回 403**:设备收到「密码错误」可能不再重试。
 - 商业版认证失败限频(`DeviceAuthThrottle`):同一 IP + clientId 一分钟 10 次(拿不到 IP 时 100 次),超过后直接 403、没有 `reason`。租户状态本机缓存 60 秒。
 - ACL 拉取失败降级为空列表,仍算认证通过。
 - 平台不支持 MQTT 5 增强认证,客户端的 CONNECT 不要带 Authentication Method。
+
+## 设备 HTTP 接入(商业版)
+
+给不能保持连接的设备用。官网 [HTTP 设备接入](https://thinglinks.mqttsnet.com/develop/access/http.md)写的是自己部署适配服务,适用于开源版;商业版 1.0.9 直接用下面的接口。代码在 broker `broker/http/`(`DeviceOpenHttpController` → `HttpDeviceAccessService`),主题、报文和处理流程与 MQTT 相同。
+
+| 接口(经网关,`Authorization: Basic` 用设备的用户名密码) | 用途 |
+| --- | --- |
+| `POST /broker/anyUser/deviceOpenHttp/{clientId}/messages?topic=` | 上报,最大 256 KB;不带 `topic` 时按 `#` 交给渠道 `http` 的脚本。返回还有几条下行没取 |
+| `GET /broker/anyUser/deviceOpenHttp/{clientId}/messages?max=10` | 取走命令和平台应答,每条只返回一次 |
+
+- **产品的协议类型必须是 HTTP**:下行按产品协议发,MQTT 产品改用 HTTP 上报会收不到命令,所以直接拒绝。
+- 200 只表示已存进 Kafka;503 要让设备重发。
+- 在线靠请求:两个接口都可带 `keepAlive`(秒,默认 300,10–86400),超过 1.5 倍没有请求算离线(`HttpDeviceSessions`、`HttpSessionTimeoutChecker`)。
 
 ## 上行的归属规则
 
@@ -48,4 +61,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

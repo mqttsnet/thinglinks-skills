@@ -43,9 +43,10 @@
 ## 官网接口清单之外的 REST
 
 - `/videoDevice`、`/videoChannel`(`capability`、`syncCatalog`、`forceOffline`,含 `batch/*`);`/sipConfig`(`setDefault` / `refreshCache` / `serverInfo`);`/protocolAccess/list`(各协议监听状态)。
-- `/videoMediaServer`(`setDefault`、`testConnection`(商业版改为 POST + 请求体)、`realTimeMetrics/{id}`)、`/videoStreamProxy`、`/videoStreamPush`(商业版另有 `resetPushSecret/{id}`)、`/streamMonitor/{list,overview}`、`/admin/video/ssrc`(见 [stream-resources.md](stream-resources.md))。
+- `/videoMediaServer`(`setDefault`、`testConnection`(商业版改为 POST + 请求体,返回逐项结果:`API` / `IDENTITY` / `HOOK` / `CALLBACK` / `RTP`,前一项 `API` 不通就只返回它;没保存过的节点查不了回调)、`realTimeMetrics/{id}`)、`/videoStreamProxy`、`/videoStreamPush`(商业版另有 `resetPushSecret/{id}`)、`/streamMonitor/{list,overview}`、`/admin/video/ssrc`(见 [stream-resources.md](stream-resources.md))。
 - **预置位**:登记簿 `video_channel_preset`(`presetToken` 国标 = 编号字符串,ONVIF = 设备 token;`presetSource` 1 设备同步 / 2 平台设置)。`set` / `delete` 同时改设备与登记簿;`list` 只读登记簿;`sync` 向设备查(国标等 5 秒)并全量覆盖:设备没回名字就保留平台名字,设备上没有的位删掉;`rename` 只改平台名称。
 - **移动位置**:`/mobilePosition/latest|history` 读 `video_device_mobile_position`,`subscribe|unsubscribe` 发国标订阅;商业版另写入部标终端的位置,见 [media-access.md](media-access.md)。
+- **关联物联网设备(商业版)**:`PUT /videoDevice/linkDevice` 写 `video_device.linked_device_identification`,之后摄像机的上下线和告警同步成那台设备的动作,可以触发场景联动。只能关联 **TCP 协议产品**的设备(其他协议的在线状态由自己的连接决定),一台设备只能被一台摄像机关联。状态没送到会隔 30 秒补发两次,告警不补发(`LinkedDeviceReporter`)。
 - **网关映射** `video_gateway_mapping`:只是 CRUD 台账,信令链路不读(商业版已隐藏菜单);级联生效的是 `video_platform_channel`。
 - **密钥回显(商业版)**:节点密钥、设备凭据、通道和级联密码不返回,只给 `*Configured` 标志;更新时留空 = 不改,改了节点地址或端口必须重填。通知渠道凭据返回遮住的值,原样提交即保留。
 - **数据范围(商业版)**:新 controller 标 `@DataScoped("表")`,设备编号入参标 `@RequireScope` 或过 `VideoDeviceAccessGuard`,新表登记到 `DataScopeTables`。
@@ -67,4 +68,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `298746039`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

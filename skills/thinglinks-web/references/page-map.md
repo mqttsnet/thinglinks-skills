@@ -96,7 +96,7 @@
 
 | 页面 | 源码 | 注意 |
 | --- | --- | --- |
-| SIM 卡 / 渠道 | `views/card/{sim/cardSimInfo,channel/cardChannelInfo,channel/cardChannelInfoConfig}` | 接口前缀写死 `/card`;网关敏感路由 `/cardSimOpen/**` 前端没有调用 |
+| SIM 卡 / 渠道 | `views/card/{sim/cardSimInfo,channel/cardChannelInfo,channel/cardChannelInfoConfig}` | 商业版详情可同步、停复机、关联设备(选设备的弹窗 `components/iot/IotProductDevicePicker/IotBindDeviceModal.vue`,视频设备详情也用它);接口前缀写死 `/card`;网关敏感路由 `/cardSimOpen/**` 前端没有调用 |
 | 开放文档(免登录) | `views/open` | 路由在 `router/routes/index.ts` 的 `LoginRoute`(`ignoreAuth`);数据 `api/open/doc/openApi.ts`(`/sopadmin/anyTenant/website/**`),内容在 `devOperation/sop` 维护 |
 | 首页 | `views/thinglinks/home` | 没有员工身份(`employeeId` 空或 `'0'`)只显示空态。`ApplicationsSection.vue` 未被引用。收藏 / 最近访问存 localStorage(`thinglinks_pinned_shortcuts`、`recentAccessGuard.ts`)。天气读租户字典 `TENANT_AMAP__AAPPLICATION_WEB_SERVICES_API_KEY`,Key 在浏览器可见,要在高德侧限域名;没配就不显示 |
 | 登录 | `views/sys/login` | `VITE_GLOB_SHOW_CAPTCHA=true` 时授权类型 `CAPTCHA`;登录时不选企业,进默认企业后再切。商业版微信登录 `useSocialLogin.ts` + `SocialBindForm.vue`,后台启用了才显示 |
