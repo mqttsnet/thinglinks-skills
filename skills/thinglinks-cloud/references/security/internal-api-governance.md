@@ -5,7 +5,7 @@
 ## 规则补充
 
 - 路径前缀的访问规则见官网。`@HttpExchange("/inner/xxx")` 与 controller `@RequestMapping` 成对(开源版 1.4.x 及以前是 `@FeignClient(path=…)`,见 `../system/service-rpc.md`)。
-- 免登录接口保留在 `anyUser` / `anyTenant` 时,返回内容按公开视图裁剪(例:view 公开分享只返回 `PublishedProjectResultVO` 允许的字段)。
+- 免登录接口保留在 `anyUser` / `anyTenant` 时,返回内容按公开视图裁剪(例:商业版开放平台门户只返回 `SopDocAppWebsiteVO`,开源版 view 公开分享只返回 `PublishedProjectResultVO`;商业版大屏没有免登录接口)。
   需要身份的接口改成普通接口 + 资源权限(例:物联卡运营商接口现为 `/card/cardSimOpen/`,要 `card:sim:cardSimInfo:carrierQuery|carrierOperate`)。
 
 ## 身份请求头只来自网关或内部服务
@@ -13,6 +13,7 @@
 `HeaderThreadLocalInterceptor` 用请求头建上下文,头由两处保证:
 
 1. 网关:清掉客户端自带的身份头,从会话重建(`TokenContextFilter` + `AuthenticationSaInterceptor`)。
+   商业版 1.0.9 还把直连方地址追加到 `X-Forwarded-For` 末尾(`ForwardedForHeadersFilter`),服务用 `ClientIpUtils` 识别来源,不用配代理层数。最外层 nginx 要写 `proxy_set_header X-Forwarded-For $remote_addr;`,网关端口不直接对外。
 2. 服务端口:
    - **商业版**:每个平台服务的 `InternalAuthFilter` 只放行带有效签名 `X-Thinglinks-Internal-Auth` 的请求(下节)。
    - **开源版**:靠网络隔离,服务端口(18764、18782、18790…)只在内网开放,外部只访问网关。
@@ -36,7 +37,7 @@
 ### 外部系统必须经网关
 
 签名只发给平台服务,所以**所有外部 HTTP 调用方都要打到网关**(18760),配成服务端口就会 403:
-BifroMQ 插件(`baseUrl` 填网关,接口在 `/link/anyTenant/deviceOpen/` 下)、ZLM Hook
+BifroMQ 插件(`baseUrl` 填网关,接口在 `/link/anyTenant/deviceOpen/` 下,商业版带 `X-ThingLinks-Broker-Token`)、ZLM Hook
 (`VIDEO_HOOK_DOMAIN_PREFIX` 默认指向网关 `/video/anyTenant/zlmHook/...`)、Edge、第三方 webhook、监控探活以外的脚本。
 
 ### 403「请通过网关访问」排查
@@ -56,4 +57,4 @@ BifroMQ 插件(`baseUrl` 填网关,接口在 `/link/anyTenant/deviceOpen/` 下)�
 4. 从 `anyUser` / `anyTenant` 改成普通接口要登记权限并写升级脚本,否则网关默认拒绝。
 5. 验证:网关访问 `/xxx/inner/**` 被拒;服务间可通、租户库切换正确;商业版直连服务端口不带签名返回 403。
 
-> 📌 **最后核对**:2026-12-25(签名密钥与配置,商业版 1.0.9 内部版本),其余代码核对 2026-12-19;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

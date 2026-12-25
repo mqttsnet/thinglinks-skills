@@ -1,6 +1,6 @@
 # 4.x 部署、集群与升级(商业版)
 
-> 可直接用的文件在仓内 `bifromq-platform-plugin/deploy/`(`Dockerfile`、`docker-compose.yml`、`nginx.conf`、`standalone.yml`、`log4j2.xml`、`health.sh`),端口、内存和证书的要求写在各文件注释里。本篇只列必须遵守的和容易配错的。
+> 可直接用的文件在商业版 cloud 仓的 `bifromq-plugin/bifromq-platform-plugin/deploy/`(`Dockerfile`、`docker-compose.yml`、`nginx.conf`、`standalone.yml`、`log4j2.xml`、`health.sh`),端口、内存和证书的要求写在各文件注释里。本篇只列必须遵守的和容易配错的。
 
 ## 必须遵守
 
@@ -43,7 +43,7 @@
 仓内 README 有三个节点在一台机器上的实测数据。设计时要考虑:
 
 - 设备要检查订阅结果,失败时重试,否则会在线却收不到命令。
-- **节点启动约需多等 10 秒**(`FormerSelf`),等其他节点清掉它上次的登记再加入。没清掉就加入时,设备能登录,发布和订阅却没有响应;插件每 10 秒自检一次,发现后约 1 分钟自动重启。
+- **节点启动约需多等 10 秒**(`StaleRegistration`),等其他节点清掉它上次的登记再加入。没清掉就加入时,设备能登录,发布和订阅却没有响应;插件每 10 秒自检一次,发现后约 1 分钟自动重启。
 - 正常停机几秒内完成,登录不受影响,订阅可能有一两秒失败;切换瞬间可能丢少量离线消息。日志出现「停机前还有 … 份数据的主副本没有交出去」说明没有交接成功。
 - 节点崩溃时,整个集群有十几到三十秒不能登录,之后自动恢复。
 - 停节点期间,设备可能重发没收到确认的上行,平台会存两条相同的数据。
@@ -65,4 +65,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-25,`bifromq-plugin-pro` 提交 `aa2cdc1`(BifroMQ 4.0.1-incubating);Kafka 缺陷对照 Apache 官方记录。
+> 📌 **最后核对**:2026-12-25,商业版 cloud 仓提交 `e791790da`(BifroMQ 4.0.1-incubating);Kafka 缺陷对照 Apache 官方记录。

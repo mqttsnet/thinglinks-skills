@@ -61,7 +61,7 @@ const c = document.querySelector('#app').__vue_app__._context.components;
 用法见官网 [平台 MCP 服务](https://thinglinks.mqttsnet.com/ai/mcp-server.md);客户端侧见 [client-integration.md](../../thinglinks-ai/references/server/client-integration.md)。
 
 - 代码:`views/thinglinks/profile/McpCredential*.vue` + `mcpCredential.data.ts`;接口 `api/basic/system/defMcpCredential.ts`(`SYSTEM` 前缀);样式 `design/profile/mcp-credential-modal.less`;文案三语 `thinglinks/profile.ts`。
-- 静态路由,不挂菜单。接口在网关 `thinglinks.ignore.anyone` 里**按方法逐条列出**(GET `list / detail / scopes`,POST 与 PUT 根路径,PUT `status`,DELETE 根路径),没用 `/**`:**加接口要同步加「方法 + 路径」**,否则默认拒绝。
+- 静态路由,不挂菜单。开源版的接口在网关 `thinglinks.ignore.anyone` 里**按方法逐条列出**,加接口要同步加「方法 + 路径」,否则默认拒绝;商业版写死在网关 `IgnoreProperties`,整个 `/system/defMcpCredential/**` 只要求登录。
 - 列表只下发脱敏串;明文走 `detail`,它同时返回 `clientConfig` 和 `serverEntryConfig`。地址由后端给,前端不要用当前域名拼。
 - 作用域:「全部」提交 `'*'`(不是勾上当前全部码);逐项提交逗号分隔;`scope` 为空按全部。清单来自 `GET /system/defMcpCredential/scopes`,不要硬编码;展示名取 `scopeLabel.<code 驼峰>`,缺翻译回落服务端 `label`。
 - 编辑只能改名称和作用域,有效期签发后不可变;启停走 `updateStatus`。新建与「查看」复用面板,用 `justCreated` 区分。

@@ -26,7 +26,8 @@ Cloud 根目录的清单是产品身份、版本、发行与授权的**唯一写
 
 ```bash
 ./scripts/product-config.sh check                              # 只读;无 .git 的源码归档也能跑
-./scripts/product-config.sh set-component-version <version>    # 更新后自动 render + check
+./scripts/bump-version.sh <version>                             # 商业版发版号:插件和 cloud 一起改
+./scripts/product-config.sh set-component-version <version>    # 开源版由根脚本调用;商业版单独执行会因插件版本不同而失败
 ./scripts/product-config.sh set-util-version <version>         # 先在 util 安装/发布
 ./scripts/product-config.sh render                             # 手改其他字段后
 ```
@@ -40,7 +41,7 @@ Cloud 根目录的清单是产品身份、版本、发行与授权的**唯一写
 
 - `THINGLINKS_SYNC_PROTECTED_PATHS` 里的路径**双向**不参与同步(是约定,脚本本身不做同步)。
   `check` 强制:路径存在、不重复、相对路径;必须含清单、`LICENSE`、授权文件;存在的四语 README、`licenses/README.md`、`NOTICE` 都要列入。
-  仓库 `docs/产品配置快捷操作.md` 把商业版另列的 `CHANGELOG.md` 等写成「check 要求」,脚本并不强制。
+  仓库 `docs/产品配置快捷操作.md` 说 `SUPPORT.md`、`CONTRIBUTING.md`、`.github/SECURITY.md` 也由 `check` 强制,脚本并没有查。
 - 同步后在**目标仓**先 `render`,把带过来的许可块改回来,再走回归顺序。
 - 授权一致性:开源版 `LICENSE` 须是 Apache 2.0 原文(比对 SHA-256),商业版首行须为「thinglinks 商业版许可协议」,README 须引用对应许可;
   开源版文档出现商业许可名称即中止,两版都拒绝停用名称;受管 POM 许可块逐项匹配(商业版 `distribution=manual` 带 `comments`,开源版 `repo` 无),其他 POM 不得声明 thinglinks 许可。
@@ -49,6 +50,7 @@ Cloud 根目录的清单是产品身份、版本、发行与授权的**唯一写
 ## MQ 路由
 
 内部消息只走 Kafka,Topic / Group 是 `thinglinks-common` `common/mq` 下的固定常量,**不由清单渲染**。
+Kafka 关掉自动建主题时,商业版 1.0.9 要先建新增的 `mqtt.downlink.receipt.topic`、`mqtt.diagnostic.topic`、`mqtt.broker.control.topic`、`mqtt.metrics.topic`。
 
 - `THINGLINKS_MQ_NAMESPACE`、`ConsumerGroupConstant` / `BizMqRouteConstant`、RocketMQ 广播只存在于开源版 1.4.x 及以前(`main`)。
 - `rocketmq.yml` 仍在模板里但没有服务导入;规则桥接的 RocketMQ 是用户配置的外部目标。
@@ -58,4 +60,4 @@ Cloud 根目录的清单是产品身份、版本、发行与授权的**唯一写
 
 `src/main/filters/config-*.properties` 的 `nacos.namespace`、`seata.namespace` 留空,环境变量优先。部署变量与 compose 差异见 [`../build-run.md`](../build-run.md)。
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(清单与 `product-config.sh` 两版逐字相同);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `e791790da`(1.0.9)与开源版 `fa656ad7`(1.5.0),`product-config.sh` 两版逐字相同;官网比对 2026-12-22。

@@ -17,18 +17,18 @@
 
 - JDK 25(开源版 1.4.x 及以前 JDK 17)。改了 util 先 `mvn install`,否则 Cloud 用旧 jar。
 - `mvn -pl <模块> test` 一定带 `-am`;整库校验用 IDEA MCP `build_project`。
-- **单元测试默认执行**。连真实 Nacos / TDengine / 外网的手动类(`CityParserTest`、`TDengineTest`、simple-sdk 示例)已被各模块 surefire `excludes`;
-  部分 pom 注释仍说 surefire 被全局关掉,是过时注释。
+- **单元测试默认执行**。连真实环境的手动类由 surefire `excludes` 排除(`TDengineTest`,开源版还有 `CityParserTest`);simple-sdk 的联调用例没配环境变量时自动跳过。
 - 前端 `npx eslint --fix` + `npx eslint`。
 
 ## 运行时的版本差异
 
-- 启动必填(缺了起不来):`NACOS_*`、`SEATA_NAMESPACE`、`ACTUATOR_USERNAME/PASSWORD`(引 `thinglinks-common-config` 的服务)、
+- 启动必填(缺了起不来):`NACOS_*`、`SEATA_NAMESPACE`(商业版可不填)、`ACTUATOR_USERNAME/PASSWORD`(引 `thinglinks-common-config` 的服务)、
   `XXL_JOB_ACCESS_TOKEN`(执行器;base-server 调调度中心 API 也用它)、`THINGLINKS_SECURITY_AES_KEY/IV`。
-- 商业版 1.0.9 另需 `THINGLINKS_BROKER_TOKEN`,和 BifroMQ 插件的 `brokerToken` 相同。服务间签名没有单独的密钥,由 AES 密钥算出,所以**所有服务的 AES 密钥必须一致**。
+- 商业版 1.0.9 另需 `THINGLINKS_BROKER_TOKEN`,和 BifroMQ 插件的 `brokerToken` 相同;不填时服务能起,但设备全部连不上(link 日志 `[device-access] 没有配置平台和 BifroMQ 的通讯密钥`)。服务间签名由 AES 密钥算出,所以**所有服务的 AES 密钥必须一致**。
+- 商业版的 Nacos 模板只留部署时要填的项,环境变量见 `docker/.env.example`。模板里没有的键(登录限制、代理层数等)已有默认值,不要从旧环境抄回来。
 - AES:两版 compose 都强制提供 key 与 IV,缺了不启动。
 - `NACOS_IP` / `NACOS_DISCOVERY_IP`:商业版 compose 必填;开源版默认 `127.0.0.1`,跨机部署要改。起之前先 `docker compose -f docker/docker-compose.yml config`。
-- Nacos 端口两个值都会遇到:Maven filter 默认 `8848`,compose 用 `NACOS_PORT: 18848`。
+- Nacos 端口:商业版统一是 `18848`;开源版 Maven filter 默认 `8848`,compose 用 `18848`。
 
 ## 本地调试的 403(商业版)
 
@@ -40,11 +40,10 @@ IDE 起了服务后用 Swagger / Postman 直打服务端口得到 **403「请通
 
 ## 跨仓库联动
 
-- 改 `DeviceActionTypeEnum`(`thinglinks-common` 的 `common/enums`;link-entity 里同名类已 `@Deprecated`,别改它)→ BifroMQ 插件的事件类型 + 字典 SQL + rule 规则 JSON + mqs README 第 7 节(清单见其第 11 节)。
+- 改 `DeviceActionTypeEnum`(`thinglinks-common` 的 `common/enums`;开源版 link-entity 里还有同名旧类,别改它)→ BifroMQ 插件的事件类型 + 字典 SQL + rule 规则 JSON + mqs README 第 7 节(清单见其第 11 节)。
 - 改 Kafka topic / `BridgeMessageEnvelope` 是跨服务与外部消费方的契约,字段只增不改,见官网[消息主题参考](https://thinglinks.mqttsnet.com/develop/reference/kafka-topic.md)。
 - util 的 `LampJacksonModule`、`SnowflakeIdUtil`、`MqttTopicMatcher`、`HttpServiceHeaderInterceptor` 是全局行为,改动影响所有下游。
-- 新增对外接口 → 资源维护登记并写进升级脚本。
 
 注释、验证和提交的要求见 [coding-rules.md](coding-rules.md)。
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19/20(两版);官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

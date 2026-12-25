@@ -21,21 +21,24 @@
 | 改为正常 | `updateStatus` `status=05` | `tenant:tenant:tenant:initDataSource` | `15` / `35` → `05` |
 | 绑定管理员 | `POST /base/baseEmployee/bindUser`(`isBind=true`);已是员工用 `bindTenantAdmin` | `tenant:tenant:tenant:bindUser`(解绑另可用 `view:unBind`) | 写 `def_user_tenant_rel` + `base_employee` + `TENANT_ADMIN` |
 
-- **审核通过不会自动绑定申请人**(官网写会自动设为管理员;代码里 `updateStatus` 只做初始化,控制台弹窗也提示手动绑定)。
+- **`updateStatus` 只审核和建库,不绑定申请人**。商业版控制台接着调 `POST /base/baseEmployee/bindApplicant`(同一权限码),自己对接要补这一步;开源版 1.5.0 在控制台手动绑定(官网写会自动设为管理员)。
 - 初始化链路:`InitSystemContext.initData`(`REQUIRES_NEW`,DDL 会隐式提交)→ `DatasourceColumnInitSystemStrategy` → 建库、注册池、执行
-  `schema/` 与 `data/` 下的 `thinglinks_base.sql` → `grantGeneralApplication`(跳过需显式授权的资源)。
-- 「连接数据源」抽屉(`LinkDataSource.vue`)对每个在线服务调 `/{前缀}/ds/initDataSource`、`/ds/check`;漏掉的服务在重启前切不到这个库。
-- `POST /base/baseEmployee/toExamineTenantAndBindUser` 能审核并绑定,但控制台没调用;它在 base 进程执行,base 的 `initDatabasePrefix` 默认没有 `thinglinks_extend`,**不建时序库**。
-- 绑定得到的关系 `is_default=false`;登录按「员工启用 → 企业启用 → `is_default` → 企业创建时间」取第一个企业(`LoginIdentityServiceImpl.resolve`),不看审核状态。
+  `schema/` 与 `data/` 下的 `thinglinks_base.sql` → `grantGeneralApplication`(跳过需显式授权的资源;商业版还跳过开发运营系统)。
+- 商业版 1.0.9 新企业自带组织、岗位和预置角色(在同一份 `data/` 脚本里),角色也能挂在部门上。改预置角色要同时改 `docs/db/mysql/<版本>/tenant.sql`,`PresetRoleScriptTest` 会核对。
+- 「连接数据源」抽屉(`LinkDataSource.vue`)对每个在线服务调 `/{前缀}/ds/initDataSource`、`/ds/check`;漏掉的服务,商业版用到时自动连,开源版要重启(见 `multi-tenant.md`)。
+- 开源版 1.5.0 的 `POST /base/baseEmployee/toExamineTenantAndBindUser` 在 base 进程建库,**不建时序库**,别用;商业版已删除。
+- 登录按「员工启用 → 企业启用 → `is_default` → 企业创建时间」取第一个企业(`LoginIdentityServiceImpl.resolve`),不看审核状态。绑定时商业版把用户加入的第一家企业设为默认,开源版恒为 `is_default=false`。
+- 商业版 1.0.9 的企业打开 `selfJoin` 后可自助加入(`/base/anyone/joinTenant`),得到参数 `APP_DEFAULT_ROLE` 指定的角色(默认 `APP_USER`,只能含移动端资源)。
 
-**高风险操作**:`updateState`(启停)、`DELETE /defTenant`、`DELETE /defTenant/deleteAll`(连库删)、各服务 `GET /ds/remove` 由接口权限码控制,只授给平台运营角色。
-默认脚本没有登记 `deleteAll`,并移除了租户侧对 `updateState` 的登记;自己登记或分配时要格外小心。
+**高风险操作**:`updateState`(启停)、`DELETE /defTenant`、`DELETE /defTenant/deleteAll`(连库删)、各服务 `GET /ds/remove` 只授给平台运营角色,商业版还只有平台方企业能调(`@PlatformOnly`)。
+默认脚本没有登记 `deleteAll`、`/ds/remove`;`updateState` 商业版登记在 `tenant:tenant:tenant:edit`,开源版没有登记。
 
 ## 授权、字典、员工
 
-- `defTenantApplicationRel/grant` 按(企业, 应用)整组重写两张关系表,写 `DefTenantApplicationRecord` 并清缓存;`/cancel`、`/renewal` 同在此 controller。
+- `defTenantApplicationRel/grant`:商业版只增加功能,收回用 `/renewal`(按提交的清单重写,页面叫「修改授权」);开源版 `grant` 就按(企业, 应用)整组重写。
 - 字典回显(`@Echo`)失败返回空映射,前端显示原编码,接口不报错。`POST /base/baseDict/importDict` 复制平台字典成企业字典。
-- `POST /base/baseEmployee` 同时建 `DefUser`、关系(`is_default=true`)和员工;默认密码 `THINGLINKS_DEFAULT_PASSWORD` 为空报「系统默认密码未配置」。
+- `POST /base/baseEmployee` 同时建 `DefUser`、关系(`is_default=true`)和员工;没有默认密码(`THINGLINKS_DEFAULT_PASSWORD`)时报错,商业版可在请求里传 `password`。
+- 商业版页面经 `/oauth/anyone/parameter/findParamMapByKey` 读参数,只返回勾了「前端可见」(`is_public`)的,新参数默认读不到。
 
 ## 消息与日志
 
@@ -47,11 +50,12 @@
 - 跨企业看 / 清接口日志要过 `OperationsAccess.selectLogTenant` 和对应权限码。
 - 操作日志链路 `@WebLog` → `SysLogListener` → oauth `/optLog`;`user_name` 列不写值,按 `created_by` 查人。
   登录日志:`/system/defLoginLog` 全平台,`/base/baseLoginLog` 当前企业,`/base/anyone/baseLoginLog/anyOnePage` 本人。
+  商业版 1.0.9 可导出(`POST …/export`,最多 1 万条),导出、清理各有按钮权限(`…:export`、`…:clear`)。
 
 ## 文件存储的坑
 
 - `thinglinks.file.local.pathPatterns` 没有任何代码装配静态映射,LOCAL 必须靠 nginx;多副本 base 要共享存储。
-- `FileChunkController` 整个类被注释,没有 `/chunk` 端点(模块 README 仍写着)。
+- 没有 `/chunk` 分片端点(模块 README 仍写着)。商业版上传 `html`、`svg`、`xml`、`js` 等后缀,写进 `thinglinks.file.suffix` 也不放行。
 - 默认存储:商业版 1.0.9 模板是 `LOCAL`,开源版 1.5.0 模板是 `ALI_OSS`。两版模板的 `local.storagePath` 都是 `${THINGLINKS_FILE_STORAGE_PATH:./data/files}`,compose 都没设这个变量:
   容器里用 LOCAL 要指到挂载目录 `/data01/mqttsnet/thinglinks` 下,否则重建即丢。
 
@@ -60,8 +64,8 @@
 | 现象 | 先看 |
 | --- | --- |
 | 「企业状态已变更,请刷新后重试」 | 来源状态不对,见上表 |
-| 新企业某服务找不到数据源 | 该服务是否连过库;`/{前缀}/ds/check?tenantId=` |
+| 某服务找不到企业数据源 | `/{前缀}/ds/check?tenantId=`;企业状态是否 `05` / `15`;企业库能否连上 |
 | 新企业超表建不出 | 初始化是否走 system,扩展库是否建了 |
 | 绑定管理员后登录进了别的企业 | 切换企业或调 `is_default` |
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(两版 system / base 代码一致),文件存储模板 2026-12-24 复核;官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

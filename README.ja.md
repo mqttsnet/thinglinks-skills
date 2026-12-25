@@ -31,7 +31,7 @@ Agent Skills は、特定ドメインの **深いオンデマンドコンテキ�
 | [`thinglinks-edge`](./skills/thinglinks-edge/) | 独立 Edge 製品 — Manager + Node-RED | 19 の組み込みプロトコルテンプレートと試読、ポイント設定、Cloud モデル対応付け、ポイントアラームと異常検知、自動診断、読み取り専用の Edge MCP、データ・状態・コマンドの診断、インスタンス保守、アップグレードとバックアップ復元。 |
 | [`thinglinks-util`](./skills/thinglinks-util/) | フレームワーク基盤 — プロトコル / スクリプト / キャッシュ / メッセージング / core | プロトコルコーデック、Groovy の実行と安全境界、typed cache-aside とロック、Kafka/RocketMQ、ブリッジ SPI、機密フィールド暗号化、core ユーティリティ、ビルド/リリース規則。 |
 | [`thinglinks-web`](./skills/thinglinks-web/) | フロントコンソール — Vue3 + Vben | IoT・動画ページ、defHttp API、ルーティング/権限と API 登録、共有コンポーネント、シーン連動とルール通知、製品マニフェスト/ビルドゲート、ブラウザ設定の安全性、i18n と規約。 |
-| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ ブローカープラグイン — `bifromq-plugin-pro` / monorepo `bifromq-plugin/` | **バージョン別:** 商用版は BifroMQ 4.0.1(プラットフォームプラグイン + ガードプラグイン)、オープンソース版は 3.3.5(4 プラグイン)。認証/ACL、Kafka イベントとコマンド受領通知、テナント上限、Nginx 経由のクラスター、3.x からの移行、パッケージング、デプロイ。 |
+| [`bifromq-plugin`](./skills/bifromq-plugin/) | BifroMQ ブローカープラグイン — 商用版 cloud リポジトリとオープンソース版 monorepo の `bifromq-plugin/` | **バージョン別:** 商用版は BifroMQ 4.0.1(プラットフォームプラグイン + ガードプラグイン)、オープンソース版は 3.3.5(4 プラグイン)。認証/ACL、Kafka イベントとコマンド受領通知、テナント上限、Nginx 経由のクラスター、3.x からの移行、パッケージング、デプロイ。 |
 | [`thinglinks-workspace`](./skills/thinglinks-workspace/) | ワークスペース構成 — オープンソース版 monorepo ↔ 商用版の各リポジトリ | **リポジトリ/パス特定。** リポジトリ対応表、ガバナンスファイル配置、独立**バージョンライン** + `bump-version.sh`、`changelogs/` 方式、Nacos テンプレートの**プレースホルダ規則**、コミット禁止ファイル、コミット規約、**セキュリティベースライン**(必須チェックリスト)。 |
 | [`thinglinks-ai`](./skills/thinglinks-ai/) | AI サービス — MCP のツール選択と実行時ガードレール | **MCP を使いこなす/作る。** どの質問にどのツール、連携順序、返却フィールドの本当の意味、決して言ってはいけないこと(読み取り専用・サーバ側で注入される identity・組織レベルのデータ範囲は設定しない限り掛からない点、認証情報のスコープ)、シナリオ別ワークフロー、ツール追加のサーバ側ルール。 |
 

@@ -32,9 +32,9 @@
 | `ToolCatalog.invoke(name, args, scope)` | **安全边界**,不含就返回作用域拒绝 | — |
 | `McpScopedTransport` | 裁剪 `tools/list`、`initialize` 的说明、`resources/templates/list` | 模型照清单反复去调、次次被拒 |
 
-`McpToolAdapter.grantedScope()` 读请求头,取不到时**按全开处理**。所以工具回调必须留在 servlet 线程:
+`McpToolAdapter.grantedScope()` 读请求头,取不到时商业版按没有任何作用域处理(`McpScope.NONE`),工具全部不可用。所以工具回调必须留在 servlet 线程:
 
-- `.immediateExecution(true)` 不能去掉:切到异步线程后身份全空、所有凭证按全开处理,都不报错。
+- `.immediateExecution(true)` 不能去掉:切到异步线程后身份和作用域都取不到,商业版表现为所有工具都不可用。
 - `.validateToolInputs(false)`:SDK 2.x 的入参校验会拒掉 `limit:"3"` 这类能跑的调用,校验交给 `ToolArguments`。
 - 换成有状态传输时要为 `McpScopedTransport` 另写一层,直接删掉它作用域裁剪就没了。
 

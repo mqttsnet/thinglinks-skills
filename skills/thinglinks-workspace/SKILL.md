@@ -2,7 +2,7 @@
 name: thinglinks-workspace
 description: >
   Use to find the right ThingLinks repository, directory or edition: the Open Source monorepo
-  (thinglinks) versus the standalone Commercial repos (thinglinks-*-pro, bifromq-plugin-pro), plus
+  (thinglinks) versus the standalone Commercial repos (thinglinks-*-pro), plus
   workspace repos outside both lines (mobile, scada, C SDK, edge, docs site). Covers repo mapping,
   what still differs between Open Source 1.5.0 and Commercial 1.0.9, how to check whether a fix is merged,
   version numbers (.thinglinks-product.env, bump-version.sh), changelog and licence file placement,
@@ -28,7 +28,7 @@ description: >
 | --- | --- | --- | --- |
 | 微服务后端 | `thinglinks-cloud/` | `thinglinks-cloud-pro-datasource-column` | [`thinglinks-cloud`](../thinglinks-cloud/SKILL.md) |
 | 管理控制台 | `thinglinks-web/` | `thinglinks-web-pro` | [`thinglinks-web`](../thinglinks-web/SKILL.md) |
-| BifroMQ 插件 | `bifromq-plugin/` | `bifromq-plugin-pro` | [`bifromq-plugin`](../bifromq-plugin/SKILL.md) |
+| BifroMQ 插件 | `bifromq-plugin/`(与 `thinglinks-cloud/` 并列) | `thinglinks-cloud-pro-datasource-column` 仓内的 `bifromq-plugin/`;原来的独立仓 `bifromq-plugin-pro` 不再提交 | [`bifromq-plugin`](../bifromq-plugin/SKILL.md) |
 | 可视化大屏 | `thinglinks-web-visualize/` | `thinglinks-web-pro-visualize` | — |
 | 调度中心(XXL-Job) | `thinglinks-job/` | `thinglinks-job-pro` | cloud 的 [job-scheduling](../thinglinks-cloud/references/system/job-scheduling.md) |
 | 基础框架 | `thinglinks-util/`(1.5.0 起含源码) | `thinglinks-util-pro` | [`thinglinks-util`](../thinglinks-util/SKILL.md) |
@@ -49,7 +49,7 @@ description: >
 ## 2. 判断版本线与差异
 
 - **哪条线**:组件根 `.thinglinks-product.env` 的 `THINGLINKS_EDITION_CODE`(`community` / `commercial`)。旧编码 `enterprise`(旗舰版)按商业版理解。
-- **哪个版本**:同一文件的 `THINGLINKS_COMPONENT_VERSION`,不看 pom、package.json 或目录名。两条线各自编号,**开源版 1.5.0 与商业版 1.0.9 是同一代代码**,数字不能比大小。
+- **哪个版本**:同一文件的 `THINGLINKS_COMPONENT_VERSION`,不看 pom、package.json 或目录名。两条线各自编号,**开源版 1.5.0 与商业版 1.0.9 是同一代架构**,数字不能比大小。
 
 | | 开源版 1.4.x(已发布 `main`) | 开源版 1.5.0(RC) / 商业版 1.0.9 |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ description: >
 
 - 服务间签名(`X-Thinglinks-Internal-Auth`)与 Groovy 类型白名单是商业版的实现;开源版靠网络隔离,服务端口只在内网开放。
 - **BifroMQ 版本不同**:商业版 4.0.1(平台插件加守护插件),开源版 3.3.5(四个独立插件),代码、配置、部署和 Kafka 消息都不能互相照抄,见 [`bifromq-plugin`](../bifromq-plugin/SKILL.md)。与之配套的命令回执、连接诊断、运行指标和租户 MQTT 额度也只有商业版有。
+- **商业版 1.0.9 从 2026-12-22 起的大批改动还没有同步到开源版**:数据范围、登录规则、OTA 执行、场景联动、数据桥接、视频、协议验签、util 的锁与重试。同名类的行为可能不同,在一版上得出的结论不要直接用到另一版。
 - 其余比较同名文件或看两边 `git log`,不凭版本号推断某个修复在不在。
 
 ### 某个修复合入了没有
@@ -82,7 +83,7 @@ git fetch origin && git merge-base --is-ancestor <分支或提交> origin/<开�
 ## 3. 版本号与变更日志
 
 - **改版本只用脚本**,不手改 pom `<revision>` 或 package.json。开源版在根目录执行 `scripts/bump-version.sh <版本>`,它逐个调用六个组件的产品配置工具,任一步失败就全部回滚;`check` 只校验。
-- 商业版没有总脚本:Java 仓用 `scripts/product-config.sh`(cloud 是 `set-component-version`,util / job / bifromq 是 `set-version`),前端仓用 `node scripts/product-config.mjs set-version`。
+- 商业版没有覆盖全部仓的总脚本:cloud 和 BifroMQ 插件必须同版本,在 cloud 仓根目录用 `scripts/bump-version.sh <版本>` 一起改(单独执行 cloud 的 `set-component-version` 会因版本不一致失败);util / job 用 `scripts/product-config.sh set-version`,前端仓用 `node scripts/product-config.mjs set-version`。
 - util 依赖版本由每个消费组件各自声明(`THINGLINKS_UTIL_VERSION`,用 `set-util-version` 改)。商业版先发布 util 再改消费方;商业版的 BifroMQ 插件不依赖 util,它清单里的这一项只供多仓统一升级时核对。回答"用的哪个 util"要说清版本线和组件。
 - 根 `CHANGELOG.md` 只做索引,每个版本一个英文文件 `changelogs/v{X.Y.Z}.md`(Added / Changed / Fixed / Removed);子项目不放独立 CHANGELOG。
 
@@ -110,4 +111,4 @@ git fetch origin && git merge-base --is-ancestor <分支或提交> origin/<开�
 
 ---
 
-> 📌 **最后核对**:2026-12-24(两版差异),其余 2026-12-22;开源版 `feature/202612_v1.5`(1.5.0 RC)与商业版各仓 `feature/2026.12-feature-syncCode`(1.0.9)。
+> 📌 **最后核对**:2026-12-25(两版差异),其余 2026-12-22;开源版 `feature/202612_v1.5`(1.5.0 RC)与商业版各仓 `feature/2026.12-feature-syncCode`(1.0.9)。

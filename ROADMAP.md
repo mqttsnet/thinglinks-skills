@@ -2,7 +2,7 @@
 
 ThingLinks skills cover the platform's repositories (**one skill = one repo**). The table below tracks possible additions. Principle: **a skill is added only once its underlying module is stable enough to document against real code** — we don't ship empty shells.
 
-Each skill documents both editions: the Open Source monorepo ([`thinglinks`](https://github.com/mqttsnet/thinglinks)) and the standalone Commercial repos. Since Open Source 1.5.0 the two share almost all of their code; where they still differ, the skill says so explicitly.
+Each skill documents both editions: the Open Source monorepo ([`thinglinks`](https://github.com/mqttsnet/thinglinks)) and the standalone Commercial repos. The two share one architecture but their code has diverged; where they differ, the skill says so explicitly.
 
 ## Now (shipped)
 

@@ -1,6 +1,6 @@
 # 4.x 插件:认证、访问控制、事件与额度(商业版)
 
-> 完整资料在仓内,改代码前先读:`bifromq-platform-plugin/README.md`(部署、集群、代码结构)和 `docs/BifroMQ插件与平台接口约定.md`(HTTP 接口、Kafka 消息、指标)。本篇只列关键约束和容易改错的地方。
+> 代码在商业版 cloud 仓的 `bifromq-plugin/`,下面的路径都从这个目录算起。完整资料在仓内,改代码前先读:`bifromq-platform-plugin/README.md`(部署、集群、代码结构)和 `docs/BifroMQ插件与平台接口约定.md`(HTTP 接口、Kafka 消息、指标)。本篇只列关键约束和容易改错的地方。
 
 包前缀 `com.mqttsnet.thinglinks.bifromq`。四种 SPI 在同一个插件里实现,共用一份配置和一个 Kafka 连接:
 
@@ -46,7 +46,7 @@
 
 升级 BifroMQ 后要逐个重新验证还需不需要:
 
-- `FormerSelf`:启动时先等其他节点清掉本节点上次的登记,再加入集群。
+- `StaleRegistration`:启动时先等其他节点清掉本节点上次的登记,再加入集群。
 - `Departure`:停机一开始就移出各服务的默认分组,把主副本交给负担最轻的节点。交接用 `GrpcLeaderTransfer` 反射调用 BifroMQ 的内部接口,失败时只是少了这一步,停机照常。
 - `QuickExit`:设备断开、事件发完后立即结束进程,不走 BifroMQ 自己的停机过程。单节点不这样做。
 - `ResubscribeDelay`:设备不断开就直接重连时,新订阅等 0.3 秒再处理。
@@ -54,11 +54,11 @@
 
 ## 构建
 
-- `mvn -pl bifromq-platform-plugin,bifromq-guard-plugin clean package` 一次打出两个 ZIP;没有生成 `META-INF/extensions.idx` 时构建失败。有 JUnit 用例。
-- 版本只写在根 POM,用 `scripts/product-config.sh` 改;`set-bifromq-version` 只接受 4.x。
-- 不依赖 `thinglinks-util`:清单里的 `THINGLINKS_UTIL_VERSION` 只供多仓统一升级时核对。`MqttAclMatcher` 的判断逻辑因此在两个仓各有一份。
+- 只打插件:在 cloud 仓根目录 `mvn -f bifromq-plugin/pom.xml clean package`,一次打出两个 ZIP;直接构建 cloud 也会带上插件。没有生成 `META-INF/extensions.idx` 时构建失败。有 JUnit 用例。
+- 发版号要和 cloud 一致,用 cloud 仓根目录的 `scripts/bump-version.sh` 改;插件自己的 `scripts/product-config.sh` 改 BifroMQ 版本,`set-bifromq-version` 只接受 4.x。
+- 不依赖 `thinglinks-util`:清单里的 `THINGLINKS_UTIL_VERSION` 只供多仓统一升级时核对。`MqttAclMatcher` 的判断逻辑因此在 util 和插件各有一份。
 - 日志用插件自己的 `logback.xml`,写到日志目录的 `thinglinks/plugin.log`;BifroMQ 自身用 log4j2(`deploy/log4j2.xml`)。
 
 ---
 
-> 📌 **最后核对**:2026-12-25,`bifromq-plugin-pro` 提交 `aa2cdc1`(BifroMQ 4.0.1-incubating)。
+> 📌 **最后核对**:2026-12-25,商业版 cloud 仓提交 `e791790da` 的 `bifromq-plugin/`(BifroMQ 4.0.1-incubating)。

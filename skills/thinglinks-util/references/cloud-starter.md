@@ -3,7 +3,7 @@
 > 官网:[服务间调用](https://thinglinks.mqttsnet.com/develop/backend/service-call.md)。本篇只写官网没有的代码细节。
 
 `com.mqttsnet.basic.cloud.*`,自动配置:`HttpClientPoolAutoConfiguration` / `RestTemplateConfiguration` /
-`HttpServiceAutoConfiguration` / `GrayscaleConfig`。两条线(1.0.9 / 1.5.0)代码相同,已无 OpenFeign 装配;
+`HttpServiceAutoConfiguration` / `GrayscaleConfig`。两条线(1.0.9 / 1.5.0)只有灰度实现不同,已无 OpenFeign 装配;
 开源版 1.4.x 依赖 util 1.0.8.x,仍是 Feign。上层写法见 [service-rpc](../../thinglinks-cloud/references/system/service-rpc.md)。
 
 ## header 透传:两个拦截器行为不同
@@ -20,7 +20,7 @@ configurer 按 bean 名 `httpServiceHeaderGroupConfigurer`,可覆盖)。
 已有的 header 补值**,不会补租户、trace(测试 `servletCallOnlyEnrichesHeadersAlreadyPresentOnRequest` 固定此行为)。
 需要完整上下文时优先走 HTTP Interface。
 
-内部调用签名 `InternalAuthRequestInterceptor`(商业版)在 cloud 的 `thinglinks-sa-token-ext`,不在 util。
+内部调用签名 `InternalAuthRequestInterceptor`(商业版)在 cloud 的 `thinglinks-common`,由 `thinglinks-sa-token-ext` 装配,不在 util。
 
 ## 两个 RestTemplate
 
@@ -42,9 +42,12 @@ configurer 按 bean 名 `httpServiceHeaderGroupConfigurer`,可覆盖)。
 ## 灰度
 
 `thinglinks.grayscale.enabled` 默认开启,`GrayscaleVersionRoundRobinLoadBalancer` 用 `ContextUtil.getGrayVersion()` 匹配 Nacos 元数据
-`gray_version`(忽略大小写),无匹配退回轮询。命中时总是选**第一台**匹配实例;实例强转 `NacosServiceInstance`,换注册中心会
-`ClassCastException`。只影响走服务发现的调用。
+`gray_version`(忽略大小写)。只影响走服务发现的调用。
+
+- 商业版 `GrayInstanceSelector`(网关共用):请求指定的版本 → **本服务自己的版本**(`spring.cloud.nacos.discovery.metadata.gray_version`)→ 全部实例,
+  取第一个非空的范围轮询。各服务模板都是 `mqttsnet`,给灰度实例设别的值,没指定版本的请求就不会落到它。
+- 开源版:无匹配退回全部实例轮询,命中时总是选**第一台**;实例强转 `NacosServiceInstance`,换注册中心会 `ClassCastException`。
 
 ---
 
-> 📌 **最后核对**:2026-12-22,代码核对 2026-12-19(商业版 `thinglinks-util-pro` 与 cloud),官网比对 2026-12-22。
+> 📌 **最后核对**:2026-12-25,商业版 util `0fd2965`、cloud `32ff0c7c9`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22。

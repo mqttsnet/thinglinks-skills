@@ -16,9 +16,15 @@
 
 ### 重试与死信(`KafkaConsumerAutoConfiguration`)
 
-`ExponentialBackOff(1000, 2.0)`、单次上限 30s、`maxElapsedTime` 60s。按此参数在 spring-core 7.0.8 实测是 **6 次退避
-1、2、4、8、16、30 秒**;官网写「重试 3 次」,源码注释和启动日志也写 ×3,都与实际参数不符。
-模板 `max-poll-interval` 只有 60s,改退避参数时一并核对。取不到 `KafkaTemplate` 时退化为重试后打日志跳过,不投 DLT。
+退避期间同一消费线程的其他消息都在等。两版次数不同(spring-core 7.0.8 实跑确认),官网写的是开源版:
+
+| | 商业版 1.0.9 | 开源版 1.5.0 |
+| --- | --- | --- |
+| 退避 | **3 次**:1、2、4 秒(`setMaxAttempts(3)`) | **6 次**:1、2、4、8、16、30 秒(`maxElapsedTime` 60s);启动日志写的 ×3 不准 |
+| 模板 `max-poll-interval` | 不设,用 Kafka 默认 5 分钟 | 60s,改退避时一并核对 |
+| 消费指标 | 有 `MeterRegistry` 时登记(`MicrometerConsumerListener`) | 无 |
+
+`IllegalArgumentException`、`NullPointerException` 不重试,直接进 `<原 Topic>.DLT`。取不到 `KafkaTemplate` 时退化为重试后打日志跳过,不投 DLT。
 
 ## RocketMQ(`com.mqttsnet.basic.rocketmq`)
 
@@ -33,4 +39,4 @@
 
 ---
 
-> 📌 **最后核对**:2026-12-22,退避参数对照商业版 `thinglinks-util-pro` 开发分支并实跑;其余代码核对 2026-12-19。
+> 📌 **最后核对**:2026-12-25,商业版 util `0fd2965`(1.0.9)与开源版 `fa656ad7`(1.5.0);官网比对 2026-12-22(重试部分 2026-12-25)。
