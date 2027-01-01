@@ -44,7 +44,7 @@ description: >
 | `thinglinks_sdk` / `thinglinks-mqtt-c` | 设备侧 C SDK / MQTT C 客户端 |
 | `thinglinks-edge-docs` | 历史文档仓;Edge 当前文档在 Edge 仓 `docs/README.md` |
 
-除 Edge 外,这些仓按各自 README 与代码行事,不套用 cloud / web 约定。
+除 Edge 外,这些仓按各自 README 与代码行事,不套用 cloud / web 约定。页面风格例外:控制台、Edge、移动端都按[默认 UI 规则](../thinglinks-web/references/ui-design.md)。
 
 ## 2. 判断版本线与差异
 

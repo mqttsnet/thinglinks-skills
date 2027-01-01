@@ -18,6 +18,7 @@ description: >
 开源版 1.5.0 与商业版 1.0.9 目录同构,但**实现已经分叉**:数据范围、登录、OTA、场景联动、桥接、下行、视频都不同,先确认是哪一版。各篇没标版本的说法两版一致。开源版 1.4.x 仍是 OpenFeign + JDK 17。两版差异见 [`thinglinks-workspace`](../thinglinks-workspace/SKILL.md)。
 
 **改代码前先读 [coding-rules.md](references/coding-rules.md)**:配置默认不加、先做最简单通用的,以及缓存键、改表、租户上下文、接口登记和提交的硬性要求。
+**任务里有前端页面或页面原型时,动手前先加载 [`thinglinks-web`](../thinglinks-web/SKILL.md) 并读它的[默认 UI 规则](../thinglinks-web/references/ui-design.md)**。从后端一路做到页面时最容易漏掉这一步。
 
 ## 先查官网,再看这里
 
