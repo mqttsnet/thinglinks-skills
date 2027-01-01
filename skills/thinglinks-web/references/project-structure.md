@@ -39,7 +39,7 @@ pnpm product:check  # 见 product-build-security.md
 - **IoT 组件目录**:`components/iot/*` 是 `index.ts` + 同名 `.vue`,**不建 `src/` 子目录**(Vben 通用组件才是 `src/Component.vue`);`withInstall` 统一在 `components/iot/index.ts`。
 - 二选一分段切换用 `<a-radio-group :options option-type="button">`,别堆 `<a-radio-button>`。
 - Pinia 用 `defineStore('app-xxx', {...})`,旧的对象写法已全部改掉。
-- **Flexy** 设计语言(极简卡片、彩色点缀,不是组件库):新仪表盘 / 详情 / 发布页沿用,参考 `product/detail/PublishModal.vue`(`.flexy-header / .flexy-body / .flexy-card`)。BasicModal 会 teleport 到 body,这类样式故意非 scoped,靠命名空间类隔离。
+- 代码里的「Flexy」指[默认 UI 规则](ui-design.md)那一套。早期的详情和发布页(如 `product/detail/PublishModal.vue`)渐变较多,**不要照着写**;首页 `views/thinglinks/home` 最接近。BasicModal 会 teleport 到 body,弹窗样式要用非 scoped 的类,靠类名前缀隔离。
 
 ## AntD 全局注册的 tree-shaking 坑
 
