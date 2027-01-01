@@ -1,0 +1,625 @@
+// ThingLinks 控制台页面公共样式，规则见技能 thinglinks-web 的 references/ui-design.md。
+// 放到 src/design/page.less，在 src/design/index.less 里引入一次。页面直接用类名，不要再抄一份。
+// 主色直接写 @primary-color，不放进 CSS 变量，这样用户换主题色时会一起变。
+:root {
+  --tl-ink: #2a3547;
+  --tl-ink-2: #5a6a85;
+  --tl-line: #e9edf4;
+  --tl-soft: #f6f9fc;
+  --tl-accent: #fb9678;
+  --tl-accent-ink: #d45a3a;
+  --tl-accent-bg: #fdeee8;
+  --tl-amber: #ffae1f;
+  --tl-amber-ink: #b87400;
+  --tl-blue: #5d87ff;
+  --tl-blue-ink: #4f79f5;
+  --tl-blue-bg: #ecf2ff;
+  --tl-ok: #00704c;
+  --tl-ok-bg: #e6f6ef;
+  --tl-ok-dot: #13b981;
+  --tl-warn: #8a5200;
+  --tl-warn-bg: #fef5e5;
+  --tl-bad: #b42318;
+  --tl-bad-bg: #fdeced;
+  --tl-bad-dot: #f94d4d;
+  --tl-mute: #4e5969;
+  --tl-mute-bg: #f0f2f5;
+  --tl-mute-dot: #a5adbb;
+  --tl-shadow: 0 0 2px rgb(145 158 171 / 24%), 0 12px 24px -4px rgb(145 158 171 / 12%);
+}
+
+html[data-theme='dark'] {
+  --tl-ink: #e6eaf2;
+  --tl-ink-2: #a3aec0;
+  --tl-line: #303542;
+  --tl-soft: #262b36;
+  --tl-accent-ink: #fb9678;
+  --tl-accent-bg: #3a2a26;
+  --tl-amber-ink: #f0b95e;
+  --tl-blue-ink: #8ab6fa;
+  --tl-blue-bg: #232c45;
+  --tl-ok: #5fd3a6;
+  --tl-ok-bg: #14302a;
+  --tl-warn: #f0b95e;
+  --tl-warn-bg: #352a17;
+  --tl-bad: #f58f92;
+  --tl-bad-bg: #3a2023;
+  --tl-mute: #a9aeb8;
+  --tl-mute-bg: #2b303b;
+  --tl-shadow: 0 0 0 1px var(--tl-line);
+}
+
+// 页面骨架：标题行 + 若干行卡片
+.tl-page {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding: 24px;
+  color: var(--tl-ink);
+}
+
+// 标题行：上面一行小字说明，下面大标题，右边时间范围和一个主按钮
+.tl-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+
+  p {
+    margin: 0;
+    color: var(--tl-ink-2);
+    font-size: 13px;
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--tl-ink);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 34px;
+  }
+}
+
+.tl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+// 12 列，一行 2 到 3 张，宽窄错开：4+8、8+4、5+7、3+9
+.tl-row {
+  each(range(3, 12), {
+    > .tl-s@{value} {
+      grid-column: span @value;
+    }
+  });
+
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.tl-card {
+  min-width: 0;
+  padding: 24px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: @component-background;
+  box-shadow: var(--tl-shadow);
+}
+
+// 卡片标题：标题在上，说明在下，右边图例、筛选或“更多”
+.tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+
+  h2 {
+    margin: 0;
+    color: var(--tl-ink);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 26px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--tl-ink-2);
+    font-size: 13px;
+  }
+}
+
+.tl-sub {
+  color: var(--tl-ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tl-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-big {
+  height: 36px;
+  color: var(--tl-ink);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 36px;
+  white-space: nowrap;
+}
+
+// 一张卡片分几格放统计，和 .tl-card 一起用
+.tl-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+
+  > div {
+    padding: 24px;
+    box-shadow: -1px -1px 0 var(--tl-line);
+  }
+
+  .tl-big {
+    margin-top: 16px;
+  }
+}
+
+// 全页唯一的重点卡，和 .tl-card 一起用
+.tl-hero {
+  position: relative;
+  background: fade(@primary-color, 8%);
+  box-shadow: none;
+
+  h2 {
+    margin: 0 0 4px;
+    color: var(--tl-ink);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 30px;
+  }
+}
+
+// 浅色底图标：默认圆形，列表里用 .is-square
+.tl-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: fade(@primary-color, 8%);
+  color: @primary-color;
+  font-size: 20px;
+
+  &.is-sm {
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+  }
+
+  &.is-square {
+    border-radius: 8px;
+  }
+
+  &.is-accent {
+    background: var(--tl-accent-bg);
+    color: var(--tl-accent-ink);
+  }
+
+  &.is-amber {
+    background: var(--tl-warn-bg);
+    color: var(--tl-amber-ink);
+  }
+
+  &.is-blue {
+    background: var(--tl-blue-bg);
+    color: var(--tl-blue-ink);
+  }
+}
+
+// 图标 + 名称 + 一行小字，表格第一列和列表都用它
+.tl-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tl-who b,
+.tl-list b {
+  display: block;
+  color: var(--tl-ink);
+  font-weight: 600;
+}
+
+.tl-list > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+
+  > :last-child:not(:first-child),
+  > :not(.tl-end) + .tl-end {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  > .tl-end + :last-child:not(:first-child) {
+    margin-left: 0;
+  }
+}
+
+// 列表行右边的时间、数值、操作各用一个，宽度固定，上下才对得齐
+.tl-list .tl-end {
+  flex: none;
+  width: 96px;
+  text-align: right;
+}
+
+// 圆点 + 文字，放表格里；要更醒目时用 .tl-tag
+.tl-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tl-mute-dot);
+  }
+
+  &.is-ok::before {
+    background: var(--tl-ok-dot);
+  }
+
+  &.is-warn::before {
+    background: var(--tl-amber);
+  }
+
+  &.is-bad::before {
+    background: var(--tl-bad-dot);
+  }
+}
+
+.tl-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--tl-mute-bg);
+  color: var(--tl-mute);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 22px;
+  white-space: nowrap;
+
+  &.is-ok {
+    background: var(--tl-ok-bg);
+    color: var(--tl-ok);
+  }
+
+  &.is-warn {
+    background: var(--tl-warn-bg);
+    color: var(--tl-warn);
+  }
+
+  &.is-bad {
+    background: var(--tl-bad-bg);
+    color: var(--tl-bad);
+  }
+}
+
+// 名称在上、值在下的字段，默认一行 4 个
+.tl-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+
+  dt {
+    color: var(--tl-ink-2);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// 左边选、右边看，和 .tl-card 一起用。左边每一项是 button，选中的加 aria-pressed="true"
+.tl-split {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  padding: 0;
+
+  > * {
+    min-width: 0;
+    padding: 24px;
+  }
+
+  > :first-child {
+    padding: 16px 12px;
+    border-right: 1px solid var(--tl-line);
+  }
+
+  > :first-child > button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--tl-ink);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--tl-soft);
+    }
+
+    &[aria-pressed='true'] {
+      background: fade(@primary-color, 8%);
+      font-weight: 600;
+    }
+  }
+}
+
+// 列表页顶部的数量，点一下就是筛选
+.tl-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--tl-soft);
+    color: var(--tl-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button[aria-pressed='true'] {
+    background: fade(@primary-color, 8%);
+    box-shadow: inset 0 0 0 1px @primary-color;
+  }
+
+  b {
+    display: block;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 26px;
+  }
+}
+
+// 搜索和筛选，一行放在表格上面
+.tl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--tl-ink-2);
+  font-size: 13px;
+
+  i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+  }
+}
+
+// 时间 | 圆环 | 内容
+.tl-timeline > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 12px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 20px;
+
+  > i {
+    width: 11px;
+    height: 11px;
+    margin-top: 6px;
+    border: 2px solid @primary-color;
+    border-radius: 50%;
+  }
+
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 22px;
+    bottom: -4px;
+    left: 61px;
+    width: 1px;
+    background: var(--tl-line);
+  }
+}
+
+// 组件库在页面、弹窗、抽屉里的统一外观。弹窗和抽屉把 tl-layer 加到 wrapClassName / class 上
+.tl-page,
+.tl-layer {
+  .ant-btn:not(.ant-btn-link, .ant-btn-text, .ant-btn-circle) {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    box-shadow: none;
+    font-weight: 500;
+    text-shadow: none;
+
+    &.ant-btn-sm {
+      height: 32px;
+      padding: 0 12px;
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  .ant-btn.tl-soft {
+    border-color: transparent;
+    background: fade(@primary-color, 8%);
+    color: @primary-7;
+  }
+
+  .ant-input:not(.ant-input-affix-wrapper .ant-input),
+  .ant-input-affix-wrapper,
+  .ant-input-number,
+  .ant-picker,
+  .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+    border-radius: 8px;
+  }
+
+  .ant-table {
+    background: transparent;
+    color: var(--tl-ink);
+  }
+
+  // 首尾两列贴齐卡片标题
+  .ant-table-thead > tr > th,
+  .ant-table-tbody > tr > td {
+    &:first-child {
+      padding-left: 0;
+    }
+
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+
+  .ant-table-thead > tr > th {
+    padding-top: 4px;
+    padding-bottom: 12px;
+    border-bottom-color: var(--tl-line);
+    background: transparent;
+    color: var(--tl-ink-2);
+    font-size: 13px;
+    font-weight: 600;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .ant-table-tbody > tr > td {
+    border-bottom-color: var(--tl-line);
+  }
+
+  .ant-table-tbody > tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  .ant-table-tbody > tr.ant-table-row:hover > td {
+    background: var(--tl-soft);
+  }
+
+  .ant-table-tbody > tr.ant-table-row-selected > td,
+  .ant-table-tbody > tr.ant-table-row-selected:hover > td {
+    background: fade(@primary-color, 8%);
+  }
+}
+
+// 深色底上，深一档的主色看不清，换亮一档
+html[data-theme='dark'] .tl-page .ant-btn.tl-soft,
+html[data-theme='dark'] .tl-layer .ant-btn.tl-soft {
+  color: @primary-4;
+}
+
+.tl-layer {
+  color: var(--tl-ink);
+
+  .ant-modal-content,
+  .ant-modal-header {
+    border-radius: 12px;
+  }
+
+  .ant-modal-title,
+  .ant-drawer-title {
+    color: var(--tl-ink);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 26px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .tl-row > * {
+    grid-column: 1 / -1 !important;
+  }
+
+  .tl-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tl-split {
+    grid-template-columns: minmax(0, 1fr);
+
+    > :first-child {
+      display: flex;
+      overflow-x: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--tl-line);
+    }
+
+    > :first-child > button {
+      flex: none;
+      width: auto;
+      margin: 0;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .tl-page {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .tl-row {
+    gap: 16px;
+  }
+
+  .tl-card:not(.tl-cells, .tl-split),
+  .tl-cells > div,
+  .tl-split > * {
+    padding: 16px;
+  }
+
+  .tl-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-page .ant-btn:active,
+  .tl-layer .ant-btn:active {
+    transform: none !important;
+  }
+}
